@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The dedicated server (DESIGN 5, 7). Runs on localhost during development (see CLAUDE.md for the command). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BeatSaberBingo.Server</RootNamespace>
+    <Version>0.0.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BeatSaberBingo.Core\BeatSaberBingo.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BeatSaberBingo.Tests" />
+  </ItemGroup>
+</Project>

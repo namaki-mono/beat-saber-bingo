@@ -1,0 +1,85 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <!-- Two panels side by side (DESIGN 8.1), laid out the BeatLeader way (bs-ui-design): a fixed-width root, a
+       fixed-height row of columns, and every text inside its own sized row. Sizes on a <text> itself are ignored. -->
+  <vertical pref-width='118' min-width='118' child-expand-height='false' pad-top='2'>
+    <horizontal pref-height='74' min-height='74' spacing='4' horizontal-fit='PreferredSize' child-expand-width='false' child-align='UpperCenter'>
+
+      <!-- Left: what this is and how to play -->
+      <vertical pref-width='50' bg='round-rect-panel' pad='3' spacing='1' child-expand-height='false' child-align='UpperLeft'>
+        <horizontal pref-width='44' pref-height='9'>
+          <text text='Beat Saber Bingo' font-size='6' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+        </horizontal>
+        <horizontal pref-width='44' pref-height='10'>
+          <text id='intro' text='Race other teams to claim tiles on a board of random maps.'
+                font-size='3.4' font-color='#c8d6e5' align='TopLeft' word-wrapping='true' />
+        </horizontal>
+        <horizontal pref-width='44' pref-height='6'>
+          <text text='How to play' font-size='4.2' font-color='#ffd23f' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+        </horizontal>
+        <horizontal pref-width='44' pref-height='29'>
+          <text id='howto' text='' font-size='3.1' font-color='#c8d6e5' align='TopLeft' word-wrapping='true' />
+        </horizontal>
+        <horizontal pref-width='44' pref-height='5'>
+          <text text='~version-text' font-size='3' font-color='#9fb3c8' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
+        </horizontal>
+      </vertical>
+
+      <!-- Right: public rooms, then Create, Quick Join and Join -->
+      <vertical pref-width='64' bg='round-rect-panel' pad='3' spacing='1' child-expand-height='false' child-align='UpperCenter'>
+        <!-- Title with the room count, and the connection on the right -->
+        <horizontal pref-width='58' pref-height='6' child-expand-width='false'>
+          <horizontal pref-width='38' pref-height='6'>
+            <text text='~rooms-title' font-size='5' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+          </horizontal>
+          <horizontal pref-width='20' pref-height='6'>
+            <text id='badge' text='' font-size='3' align='Right' word-wrapping='false' overflow-mode='Overflow' />
+          </horizontal>
+        </horizontal>
+        <!-- Filters: each button says what a click does (Hide Full / Show Full). Rejoin takes this row's place while it shows, so the column fits. -->
+        <horizontal active='~show-filters' pref-width='58' pref-height='7' spacing='2' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleLeft'>
+          <button id='hide-full' text='Hide Full' on-click='toggle-full' pref-width='24' pref-height='7' />
+          <button id='hide-running' text='Hide In Game' on-click='toggle-running' pref-width='28' pref-height='7'
+                  hover-hint='Hide rooms whose game has started.' />
+        </horizontal>
+        <!-- Only after a dropped connection or a restart, while the last room may still keep a seat -->
+        <horizontal active='~can-rejoin' pref-width='58' pref-height='8' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+          <primary-button text='Rejoin Room' on-click='rejoin' pref-width='40' pref-height='8' />
+        </horizontal>
+        <vertical pref-width='58' pref-height='32'>
+          <list id='rooms' list-style='List' select-cell='room-selected' visible-cells='4' cell-size='8' list-width='58'
+                show-scrollbar='true' pref-width='58' pref-height='32' />
+        </vertical>
+        <!-- Connecting, joining, errors, why you left a room, or how many rooms the filters hide: two lines at most, then Ellipsis -->
+        <horizontal pref-width='58' pref-height='9'>
+          <text id='status' text='' font-size='3' align='Center' word-wrapping='true' overflow-mode='Ellipsis' />
+        </horizontal>
+        <horizontal pref-width='58' pref-height='9' spacing='1' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+          <primary-button text='Create' on-click='create' interactable='~can-act' pref-width='18' pref-height='9'
+                          hover-hint='Start a room. It stays private until you make it public in the lobby.' />
+          <button text='Quick Join' on-click='quick-join' interactable='~can-quick-join' pref-width='20' pref-height='9'
+                  hover-hint='Join the fullest public room that is still in its lobby.' />
+          <button text='Join' click-event='show-join' interactable='~can-act' pref-width='18' pref-height='9'
+                  hover-hint='Enter the code of a private room a friend made.' />
+        </horizontal>
+      </vertical>
+    </horizontal>
+  </vertical>
+  <modal-keyboard id='join-keyboard' value='join-code' on-enter='join-entered' show-event='show-join' clear-on-open='true' />
+
+  <!-- Asks before joining a room picked from the list -->
+  <modal id='join-modal' show-event='show-join-room' hide-event='hide-join-room' click-off-closes='true' move-to-center='true'
+         size-delta-x='70' size-delta-y='30'>
+    <vertical pref-width='66' child-expand-height='false' child-align='MiddleCenter' pad='3' spacing='1'>
+      <horizontal pref-width='62' pref-height='7'>
+        <text id='join-title' text='' font-size='5' align='Center' word-wrapping='false' overflow-mode='Ellipsis' rich-text='false' />
+      </horizontal>
+      <horizontal pref-width='62' pref-height='6'>
+        <text id='join-details' text='' font-size='3.4' font-color='#c8d6e5' align='Center' word-wrapping='false' overflow-mode='Ellipsis' />
+      </horizontal>
+      <horizontal pref-width='62' pref-height='9' spacing='3' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+        <primary-button text='Join' on-click='confirm-join' pref-width='24' pref-height='8' />
+        <button text='Cancel' click-event='hide-join-room' pref-width='24' pref-height='8' />
+      </horizontal>
+    </vertical>
+  </modal>
+</bg>

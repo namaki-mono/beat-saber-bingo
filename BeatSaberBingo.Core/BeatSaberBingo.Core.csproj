@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Game rules and (from M2) the protocol. No Unity and no game references: the server, the tests and the mod all use it. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>BeatSaberBingo.Core</RootNamespace>
+    <AssemblyName>BeatSaberBingo.Core</AssemblyName>
+    <Version>0.0.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BeatSaberBingo.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The version the game ships in Libs/, so the mod (which compiles these sources in) and the server encode the same way -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

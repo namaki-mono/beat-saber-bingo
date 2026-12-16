@@ -1,0 +1,96 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <!-- 49 cells (a 7x7 board at most); code shows the board's size² of them and sizes the grid to fit about 92 x 76.
+       Each cell is a solid square in the holder's color (neutral when unclaimed) with the cover inset at the top and
+       the score on the band below it (DESIGN 8.1). The selection outline and the frame are layers outside the layout,
+       stretched over the cell in code. -->
+  <vertical child-control-height='true' child-expand-height='false' child-align='MiddleCenter' pad-top='2' spacing='0'>
+    <!-- "Red Wins!", after a win only: the board shrinks by this row's height (BannerHeight in code).
+         On a nearly solid panel, since the menu's neon logo is right behind it. -->
+    <horizontal id='win-row' active='false' pref-height='14' flexible-height='0' child-expand-width='false' child-expand-height='false' child-align='UpperCenter'>
+      <horizontal id='win-panel' pref-width='62' pref-height='13' flexible-width='0' bg='round-rect-panel' bg-color='#000000f2'>
+        <text id='win-text' text='' font-size='9' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+      </horizontal>
+    </horizontal>
+    <grid id='grid' cell-size-x='14' cell-size-y='15' spacing-x='1' spacing-y='1' child-align='MiddleCenter'>
+      <macro.for-each hosts='cells'>
+        <vertical id='cell' pad-top='1' pad-left='1' pad-right='1' spacing='0' child-control-height='true' child-control-width='true'
+                  child-expand-height='false' child-expand-width='false' child-align='UpperCenter'>
+          <image id='outline' ignore-layout='true' />
+          <image id='frame' ignore-layout='true' />
+          <clickable-image id='cover' on-click='clicked' preserve-aspect='true' pref-width='11' pref-height='11' />
+          <horizontal id='label-row' pref-width='11' pref-height='3.2'>
+            <!-- Both texts fill the row (stretched in code): the score from the left, the modifier from the right -->
+            <text id='label' text='' font-size='3' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+            <text id='modifier' text='' font-size='3' align='Right' word-wrapping='false' overflow-mode='Overflow' />
+          </horizontal>
+        </vertical>
+      </macro.for-each>
+    </grid>
+  </vertical>
+
+  <!-- The selected tile, over the board (DESIGN 8.1): opens on a tile click, closes on Close or a click outside.
+       Bound to the board's TileDetailPanel. Rows are at least 1.45x their font size: with Ellipsis, TextMeshPro hides
+       a line that doesn't fit the height. -->
+  <modal id='tile-modal' show-event='show-tile' hide-event='hide-tile' click-off-closes='true' move-to-center='true'
+         size-delta-x='100' size-delta-y='49.5'>
+    <macro.as-host host='detail'>
+      <vertical pref-width='96' child-expand-height='false' child-align='UpperCenter' pad='3' spacing='1'>
+        <!-- Cover, then the map at a glance like the game's song list: title and length, artist [mapper] and BPM,
+             difficulty [modifier]. The right-hand values sit in fixed columns.
+             The text column is exactly as tall as its rows (7.5 + 5 + 5.5): spare height would spread them apart. -->
+        <horizontal pref-width='90' pref-height='18' flexible-height='0' spacing='3' child-expand-width='false' child-align='MiddleLeft'>
+          <horizontal pref-width='18' pref-height='18' flexible-width='0'>
+            <image id='cover' preserve-aspect='true' pref-width='18' pref-height='18' />
+          </horizontal>
+          <vertical pref-width='69' pref-height='18' flexible-width='0' flexible-height='0' spacing='0' child-expand-height='false' child-align='MiddleLeft'>
+            <horizontal pref-width='69' pref-height='7.5' spacing='1' child-expand-width='false'>
+              <horizontal pref-width='55' pref-height='7.5' flexible-width='0'>
+                <text id='song' text='' font-size='5' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
+              </horizontal>
+              <horizontal pref-width='13' pref-height='7.5' flexible-width='0'>
+                <text id='length' text='' font-size='3.6' align='Right' word-wrapping='false' overflow-mode='Overflow' />
+              </horizontal>
+            </horizontal>
+            <horizontal pref-width='69' pref-height='5' spacing='1' child-expand-width='false'>
+              <horizontal pref-width='55' pref-height='5' flexible-width='0'>
+                <text id='artist' text='' font-size='3.4' font-color='#c8d6e5' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
+              </horizontal>
+              <horizontal pref-width='13' pref-height='5' flexible-width='0'>
+                <text id='bpm' text='' font-size='3.2' font-color='#9fb3c8' align='Right' word-wrapping='false' overflow-mode='Overflow' />
+              </horizontal>
+            </horizontal>
+            <horizontal pref-width='69' pref-height='5.5'>
+              <text id='difficulty' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
+            </horizontal>
+          </vertical>
+        </horizontal>
+        <!-- Who holds the tile, then the player's own best when it isn't the top. Same columns, so they line up. -->
+        <horizontal pref-width='90' pref-height='6' child-expand-width='false' bg='round-rect-panel' bg-color='#00000066'>
+          <horizontal pref-width='68' pref-height='6' flexible-width='0' pad-left='2'>
+            <text id='top-name' text='' font-size='3.8' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
+          </horizontal>
+          <horizontal pref-width='22' pref-height='6' flexible-width='0' pad-right='2'>
+            <text id='top-score' text='' font-size='3.8' align='Right' word-wrapping='false' overflow-mode='Overflow' />
+          </horizontal>
+        </horizontal>
+        <horizontal pref-width='90' pref-height='6' child-expand-width='false'>
+          <horizontal pref-width='68' pref-height='6' flexible-width='0' pad-left='2'>
+            <text id='own-name' text='' font-size='3.8' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
+          </horizontal>
+          <horizontal pref-width='22' pref-height='6' flexible-width='0' pad-right='2'>
+            <text id='own-score' text='' font-size='3.8' align='Right' word-wrapping='false' overflow-mode='Overflow' />
+          </horizontal>
+        </horizontal>
+        <horizontal pref-width='90' pref-height='9' spacing='3' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+          <horizontal pref-width='30' pref-height='9' flexible-width='0'>
+            <toggle-setting text='No Fail' value='no-fail' apply-on-change='true' bind-value='true'
+                            hover-hint='You cannot claim tiles with a failed score.' />
+          </horizontal>
+          <primary-button id='play' text='Play' on-click='play' pref-width='30' pref-height='9'
+                          hover-hint='Only the tile&apos;s modifier applies. Your own modifiers are ignored.' />
+          <button text='Close' on-click='close' pref-width='22' pref-height='9' />
+        </horizontal>
+      </vertical>
+    </macro.as-host>
+  </modal>
+</bg>

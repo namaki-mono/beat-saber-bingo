@@ -1,0 +1,5 @@
+<vertical xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'
+          child-control-height='false' child-expand-height='false' pad='2' spacing='1'>
+  <list-setting text='Tile Info' value='tile-info' options='placements' apply-on-change='true' bind-value='true'
+                hover-hint='Where songs show who holds the tile and the score to beat.' />
+</vertical>

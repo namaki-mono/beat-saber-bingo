@@ -1,0 +1,87 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <!-- A panel per team side by side, a Spectators panel under them, the buttons, then a message panel only while there
+       is a message (bs-ui-design 2-3). Code sets the team panels' widths, which share the 112 between them
+       (TeamPanel.SetWidth). Every text sits in a sized row, since sizes on a <text> itself are ignored. Height:
+       2 + 39.5 + 17 + 9 + 7 + spacing 3 = 77.5. -->
+  <vertical pref-width='112' min-width='112' child-expand-height='false' child-align='UpperCenter' pad-top='2' spacing='1'>
+    <horizontal id='teams' pref-width='112' pref-height='39.5' flexible-height='0' spacing='2' child-expand-width='false' child-expand-height='false' child-align='UpperCenter'>
+      <macro.for-each hosts='team-panels'>
+        <vertical id='panel' bg='round-rect-panel' pref-width='55' pref-height='39.5' flexible-width='0' flexible-height='0' pad='2' spacing='1' child-expand-height='false' child-align='UpperLeft'>
+          <!-- The name takes the spare width, which pushes Join to the right edge -->
+          <horizontal pref-height='7' flexible-height='0' spacing='1' child-expand-width='false' child-align='MiddleLeft'>
+            <horizontal pref-width='10' pref-height='7' flexible-width='1'>
+              <text id='name' text='' font-size='4.2' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+            </horizontal>
+            <button id='join' text='Join' on-click='join' pref-width='18' pref-height='7' />
+          </horizontal>
+          <!-- The names; cells and the scroll bar are set up in code. A horizontal, since a vertical would fit its width
+               to the list instead of filling the panel. -->
+          <horizontal pref-height='27.5' flexible-height='0'>
+            <list id='members' list-style='Simple' visible-cells='5' cell-size='5.5' list-width='20' show-scrollbar='true' />
+          </horizontal>
+        </vertical>
+      </macro.for-each>
+    </horizontal>
+    <vertical bg='round-rect-panel' pref-width='112' pref-height='17' flexible-height='0' pad='2' child-expand-height='false' child-align='UpperLeft'>
+      <horizontal pref-height='7' flexible-height='0' spacing='1' child-expand-width='false' child-align='MiddleLeft'>
+        <horizontal pref-width='40' pref-height='7' flexible-width='1'>
+          <text id='spectators-title' text='Spectators' font-size='4.2' font-color='#9fb3c8' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+        </horizontal>
+        <button id='spectate' text='Spectate' on-click='spectate' pref-width='22' pref-height='7'
+                hover-hint='You can only switch to spectating in the lobby.' />
+      </horizontal>
+      <horizontal pref-height='6' flexible-height='0'>
+        <text id='spectators' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
+      </horizontal>
+    </vertical>
+    <!-- Each button in its own slot: code hides the slot of Start or End, so the others close up beside it -->
+    <horizontal id='buttons' pref-width='112' pref-height='9' flexible-height='0' spacing='3' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+      <horizontal pref-width='34' pref-height='9' flexible-width='0'>
+        <button text='Show Room Code' on-click='show-code' pref-width='34' pref-height='9' />
+      </horizontal>
+      <horizontal id='start-slot' pref-width='30' pref-height='9' flexible-width='0'>
+        <primary-button id='start' text='Start Game' on-click='start' pref-width='30' pref-height='9' />
+      </horizontal>
+      <horizontal id='end-slot' pref-width='28' pref-height='9' flexible-width='0'>
+        <button id='end' text='End Game' on-click='end' pref-width='28' pref-height='9' />
+      </horizontal>
+      <horizontal pref-width='28' pref-height='9' flexible-width='0'>
+        <button text='Leave Room' on-click='leave' pref-width='28' pref-height='9' />
+      </horizontal>
+    </horizontal>
+    <!-- Last, so the buttons don't move when it shows; on a panel, so it reads against any scenery -->
+    <horizontal id='status-panel' active='false' bg='round-rect-panel' pref-width='112' pref-height='7' flexible-height='0'>
+      <text id='status' text='' font-size='3.6' align='Center' word-wrapping='false' overflow-mode='Ellipsis' />
+    </horizontal>
+  </vertical>
+
+  <modal id='end-modal' show-event='show-end' hide-event='hide-end' click-off-closes='true' move-to-center='true' size-delta-x='70' size-delta-y='30'>
+    <vertical pref-width='66' child-expand-height='false' child-align='MiddleCenter' pad='3' spacing='1'>
+      <horizontal pref-width='62' pref-height='7'>
+        <text text='End the game?' font-size='5' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+      </horizontal>
+      <horizontal pref-width='62' pref-height='6'>
+        <text text='Nobody wins, and everyone goes back to the lobby.' font-size='3.4' font-color='#c8d6e5' align='Center'
+              word-wrapping='false' overflow-mode='Ellipsis' />
+      </horizontal>
+      <horizontal pref-width='62' pref-height='9' spacing='3' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+        <button text='End Game' on-click='confirm-end' pref-width='24' pref-height='8' />
+        <button text='Cancel' click-event='hide-end' pref-width='24' pref-height='8' />
+      </horizontal>
+    </vertical>
+  </modal>
+
+  <modal id='code-modal' show-event='show-code' hide-event='hide-code' click-off-closes='true' move-to-center='true' size-delta-x='50' size-delta-y='38'>
+    <vertical pref-width='46' child-expand-height='false' child-align='MiddleCenter' pad='3' spacing='1'>
+      <horizontal pref-width='42' pref-height='7'>
+        <text text='Room Code' font-size='5' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+      </horizontal>
+      <horizontal pref-width='42' pref-height='15'>
+        <text id='code' text='' font-size='10' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+      </horizontal>
+      <horizontal pref-width='42' pref-height='9' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+        <button text='Close' click-event='hide-code' pref-width='24' pref-height='8' />
+      </horizontal>
+    </vertical>
+  </modal>
+</bg>

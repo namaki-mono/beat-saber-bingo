@@ -1,0 +1,79 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <!-- Ranges match RoomSettings and MapFilters in Core; the server checks them again. Three tabs: Room, Maps, Modifiers.
+       The tabs sit straight on the view's root, each stretched to the space under the tab buttons (9 high) less 2 on
+       each side, so the Maps tab's scroll view has a real height to fill. -->
+  <vertical child-control-height='false' child-expand-height='false' pad-top='1'>
+    <tab-selector tab-tag='settings-tabs' />
+  </vertical>
+  <tab tags='settings-tabs' tab-name='Room' size-delta-x='-4' size-delta-y='-9' anchor-pos-y='-4.5'>
+    <vertical child-control-height='false' child-expand-height='false' spacing='1'>
+      <increment-setting text='Teams' value='team-count' min='2' max='4' increment='1' integer-only='true'
+                         apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <increment-setting text='Board Size' value='grid-size' min='3' max='7' increment='1' integer-only='true' formatter='grid-format'
+                         apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <list-setting text='Time Limit' value='time-limit' options='time-limits' formatter='time-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='When time runs out, the team with the most tiles wins.' />
+      <increment-setting text='Grace Period' value='grace-minutes' min='0' max='20' increment='1' integer-only='true' formatter='time-format'
+                         apply-on-change='true' bind-value='true' interactable='~can-edit'
+                         hover-hint='Lines can&#39;t win until this runs out. A line still held then wins.' />
+      <toggle-setting text='Public Room' value='is-public' apply-on-change='true' bind-value='true' interactable='~can-edit'
+                      hover-hint='Public rooms are listed on the home screen for anyone to join. Private rooms need the code.' />
+      <list-setting text='Hot Join' value='hot-join' options='hot-joins' formatter='hot-join-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='Whether players can join after the game starts. Spectators can pick a team back in the lobby.' />
+      <text text='~note' font-size='3' font-color='#9fb3c8' align='Center' size-delta-y='5' />
+    </vertical>
+  </tab>
+  <tab tags='settings-tabs' tab-name='Maps' size-delta-x='-4' size-delta-y='-9' anchor-pos-y='-4.5'>
+    <!-- One scrolling list: the source, then for playlists the picker (host) or the pool's name (others), and for
+         BeatSaver its filters. Playlists use none of the filters (the host's list is trusted). -->
+    <settings-container>
+      <list-setting id='source' text='Maps From' value='source' options='sources' formatter='source-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='Playlist picks random maps from the host&#39;s playlist.' />
+      <dropdown-list-setting id='playlist' text='Playlist' value='playlist' options='playlists' formatter='playlist-format'
+                             active='~show-playlist-picker' apply-on-change='true' bind-value='true' interactable='~can-edit'
+                             hover-hint='Only map hashes are sent to the server.' />
+      <text text='~pool-text' active='~is-playlist' font-size='3.2' font-color='#c8d6e5' align='Center' size-delta-y='5' />
+      <list-setting text='Mod Maps' value='mod-maps' active='~is-beatsaver' options='yes-no' formatter='yes-no-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='Lets maps that need Noodle Extensions, Mapping Extensions or Vivify be picked too. Players without the mod can&#39;t play those tiles.' />
+      <list-setting text='Rating' value='min-rating' active='~is-beatsaver' options='ratings' formatter='rating-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <list-setting text='Ranked' value='leaderboard' active='~is-beatsaver' options='leaderboards' formatter='leaderboard-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <list-setting text='Curated' value='curated' active='~is-beatsaver' options='yes-no' formatter='curated-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='Only maps picked by BeatSaver&#39;s curators.' />
+      <list-setting text='Min Song Length' value='min-length' active='~is-beatsaver' options='min-lengths' formatter='length-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <list-setting text='Max Song Length' value='max-length' active='~is-beatsaver' options='max-lengths' formatter='length-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <list-setting text='Lowest Diff' value='min-difficulty' active='~is-beatsaver' options='difficulties' formatter='difficulty-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <list-setting text='Highest Diff' value='max-difficulty' active='~is-beatsaver' options='difficulties' formatter='difficulty-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <list-setting text='Max NPS' value='max-nps' active='~is-beatsaver' options='nps-values' formatter='nps-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='Notes per second.' />
+    </settings-container>
+  </tab>
+  <tab tags='settings-tabs' tab-name='Modifiers' size-delta-x='-4' size-delta-y='-9' anchor-pos-y='-4.5'>
+    <vertical child-control-height='false' child-expand-height='false' spacing='0.5'>
+      <list-setting text='Modified Tiles' value='modifier-chance' options='chances' formatter='chance-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='Everyone on a tile plays the same modifiers.' />
+      <increment-setting text='Max Modifiers' value='max-modifiers' min='1' max='3' increment='1' integer-only='true'
+                         apply-on-change='true' bind-value='true' interactable='~can-edit'
+                         hover-hint='Each modified tile gets 1 to this many. Song speeds don&#39;t mix, nor Ghost Notes with Disappearing Arrows.' />
+      <toggle-setting text='Faster Song' value='mod-faster' apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <toggle-setting text='Super Fast Song' value='mod-superfast' apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <toggle-setting text='Slower Song' value='mod-slower' apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <toggle-setting text='Ghost Notes' value='mod-ghost' apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <toggle-setting text='Disappearing Arrows' value='mod-arrows' apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <toggle-setting text='Small Notes' value='mod-small' apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <toggle-setting text='Pro Mode' value='mod-pro' apply-on-change='true' bind-value='true' interactable='~can-edit' />
+    </vertical>
+  </tab>
+</bg>

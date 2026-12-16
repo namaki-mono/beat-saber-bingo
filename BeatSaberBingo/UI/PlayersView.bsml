@@ -1,0 +1,33 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <!-- A panel from the top: title, the list, then Remove right under it (bs-ui-design 2-3) -->
+  <vertical pref-width='64' min-width='64' child-expand-height='false' child-align='UpperCenter' pad-top='2'>
+    <vertical pref-width='64' flexible-height='0' bg='round-rect-panel' pad='3' spacing='1' child-expand-height='false' child-align='UpperCenter'>
+      <horizontal pref-width='58' pref-height='7'>
+        <text text='Players' font-size='5' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+      </horizontal>
+      <vertical pref-width='58' pref-height='42' flexible-height='0'>
+        <list id='players' list-style='Simple' select-cell='player-selected' visible-cells='7' cell-size='6' list-width='58'
+              show-scrollbar='true' pref-width='58' pref-height='42' />
+      </vertical>
+      <!-- Host only; needs another player selected (disabled, not hidden, so the layout stays put) -->
+      <horizontal pref-width='58' pref-height='8' flexible-height='0' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+        <button id='kick' text='Remove' on-click='kick' pref-width='26' pref-height='8' />
+      </horizontal>
+    </vertical>
+  </vertical>
+
+  <modal id='kick-modal' show-event='show-kick' hide-event='hide-kick' click-off-closes='true' move-to-center='true' size-delta-x='70' size-delta-y='30'>
+    <vertical pref-width='66' child-expand-height='false' child-align='MiddleCenter' pad='3' spacing='1'>
+      <horizontal pref-width='62' pref-height='7'>
+        <text id='kick-title' text='' font-size='5' align='Center' word-wrapping='false' overflow-mode='Ellipsis' />
+      </horizontal>
+      <horizontal pref-width='62' pref-height='6'>
+        <text text='They cannot rejoin this room.' font-size='3.4' font-color='#c8d6e5' align='Center' word-wrapping='false' overflow-mode='Ellipsis' />
+      </horizontal>
+      <horizontal pref-width='62' pref-height='9' spacing='3' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+        <button text='Remove' on-click='confirm-kick' pref-width='24' pref-height='8' />
+        <button text='Cancel' click-event='hide-kick' pref-width='24' pref-height='8' />
+      </horizontal>
+    </vertical>
+  </modal>
+</bg>

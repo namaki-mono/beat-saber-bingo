@@ -1,0 +1,9 @@
+.vs/
+bin/
+obj/
+Refs/
+*.csproj.user
+*.user
+*.suo
+# Made per machine from the local game install (dev client's maplist command)
+BeatSaberBingo.Server/maps.dev.json
