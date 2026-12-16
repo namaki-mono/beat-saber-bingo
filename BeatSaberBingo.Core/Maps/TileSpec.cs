@@ -14,7 +14,7 @@ namespace BeatSaberBingo.Core.Maps
     }
 
     /// <summary>
-    /// The modifiers a tile can force (DESIGN 3.4). The pool is deliberately small: only modifiers that keep
+    /// The modifiers a tile can force. The pool is deliberately small: only modifiers that keep
     /// the map's notes and the player's experience intact.
     /// </summary>
     public enum GameModifier
@@ -66,7 +66,7 @@ namespace BeatSaberBingo.Core.Maps
             string.IsNullOrEmpty(text) ? null : text.Length <= MaxTextLength ? text : text.Substring(0, MaxTextLength);
     }
 
-    /// <summary>A mod a map difficulty needs to play right (BeatSaver's difficulty flags; DESIGN 3.1).</summary>
+    /// <summary>A mod a map difficulty needs to play right (BeatSaver's difficulty flags).</summary>
     public enum MapMod
     {
         NoodleExtensions,

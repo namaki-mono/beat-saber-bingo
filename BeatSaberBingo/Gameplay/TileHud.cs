@@ -15,7 +15,7 @@ using Zenject;
 namespace BeatSaberBingo.Gameplay
 {
     /// <summary>
-    /// The tile's state during a bingo song (DESIGN 8.2): who holds it and the score to beat, and under that a notice
+    /// The tile's state during a bingo song: who holds it and the score to beat, and under that a notice
     /// when that changes, with the whole board as a small grid on the left (<see cref="MiniGrid"/>). Fixed in the world where the player chose (<see cref="TileInfoPlacement"/>), never attached
     /// to the head. Created per song by PlayerInstaller, only for bingo runs.
     /// </summary>

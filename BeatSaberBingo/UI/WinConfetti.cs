@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace BeatSaberBingo.UI
 {
     /// <summary>
-    /// Confetti in the winning team's color (DESIGN 8.1): two bursts shoot up beside the board, then flutter down and
+    /// Confetti in the winning team's color: two bursts shoot up beside the board, then flutter down and
     /// fade, again every now and then. It sits behind the board and draws before it, so it never covers a tile.
     /// Everything is in the board's canvas units.
     /// </summary>

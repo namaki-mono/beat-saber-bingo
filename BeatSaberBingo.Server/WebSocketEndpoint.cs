@@ -9,7 +9,7 @@ namespace BeatSaberBingo.Server
 {
     /// <summary>
     /// Accepts game clients on /ws and turns frames into <see cref="BingoServer"/> calls. Enforces the
-    /// transport limits (DESIGN 7.5): no browsers, connection caps, frame size, message rate, a hello deadline.
+    /// transport limits: no browsers, connection caps, frame size, message rate, a hello deadline.
     /// </summary>
     public static class WebSocketEndpoint
     {

@@ -12,7 +12,7 @@ using HMUI;
 namespace BeatSaberBingo.UI
 {
     /// <summary>
-    /// The Bingo screens (DESIGN 8.1), following what the server says about the room:
+    /// The Bingo screens, following what the server says about the room:
     /// <list type="bullet">
     /// <item>not in a room: Home;</item>
     /// <item>in the lobby: the teams in the middle, settings on the left, players on the right;</item>
@@ -237,8 +237,8 @@ namespace BeatSaberBingo.UI
         }
 
         /// <summary>
-        /// The game's settings panel, set up for Bingo: without its Modifiers tab, since the tile decides the modifiers
-        /// (DESIGN 4). Every mode shares this panel and picks its own tabs, so this runs each time before it is shown.
+        /// The game's settings panel, set up for Bingo: without its Modifiers tab, since the tile decides the modifiers.
+        /// Every mode shares this panel and picks its own tabs, so this runs each time before it is shown.
         /// Changes go to the saved player data, where <see cref="TileLauncher"/> reads them.
         /// </summary>
         private ViewController PrepareGameplaySetup()

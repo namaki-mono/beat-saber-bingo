@@ -1,7 +1,7 @@
 namespace BeatSaberBingo.Server
 {
     /// <summary>
-    /// Limits and timings (DESIGN 7.5), from the "Bingo" section of appsettings.json. The defaults are meant for a
+    /// Limits and timings, from the "Bingo" section of appsettings.json. The defaults are meant for a
     /// small friends-only server; tune them in config rather than code.
     /// </summary>
     public sealed class BingoServerOptions

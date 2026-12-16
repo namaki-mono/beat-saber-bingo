@@ -15,7 +15,7 @@ using UnityEngine.UI;
 namespace BeatSaberBingo.UI
 {
     /// <summary>
-    /// The bingo board (DESIGN 8.1): each tile is a square in the holding team's color (neutral when unclaimed), with
+    /// The bingo board: each tile is a square in the holding team's color (neutral when unclaimed), with
     /// the cover inset at the top and the top score on the band below. Clicking a tile selects it and opens its details
     /// in a pop-up over the board. After a win, "Red Wins!" stands above the board; after a line win, a line in the team's
     /// color also runs through the winning tiles and the other tiles dim. Confetti goes up behind the board now and then.
@@ -122,7 +122,7 @@ namespace BeatSaberBingo.UI
         {
             base.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
             StopSong();
-            // Play or a screen change deactivates the view, maybe mid-animation: that would strand the pop-up (bs-ui-design 3)
+            // Play or a screen change deactivates the view, maybe mid-animation: that would strand the pop-up
             UiLayout.CloseModal(_tileModal);
             // A pending open belongs to this showing only; the flow asks again after a run (once the song is over)
             if (removedFromHierarchy) _openWhenShown = false;

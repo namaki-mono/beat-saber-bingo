@@ -4,7 +4,7 @@ namespace BeatSaberBingo.Server
 {
     /// <summary>
     /// Per-address limits: open connections, wrong room codes and room creation. Addresses are kept only in memory,
-    /// and only while a limit needs them (DESIGN 7.5: keep little data).
+    /// and only while a limit needs them (keep little data).
     /// </summary>
     public sealed class AddressLimits
     {

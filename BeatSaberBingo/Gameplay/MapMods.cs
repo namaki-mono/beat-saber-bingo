@@ -5,7 +5,7 @@ using IPA.Loader;
 
 namespace BeatSaberBingo.Gameplay
 {
-    /// <summary>Which mods a tile's map needs (from the server, DESIGN 3.1), and whether this game has them.</summary>
+    /// <summary>Which mods a tile's map needs (from the server), and whether this game has them.</summary>
     internal static class MapMods
     {
         private static readonly Dictionary<MapMod, bool> Installed = new Dictionary<MapMod, bool>();

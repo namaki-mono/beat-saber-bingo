@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BeatSaberBingo.Gameplay
 {
     /// <summary>
-    /// Plays a tile's song through the menu's music player (DESIGN 8.1): the whole song file from the point where its
+    /// Plays a tile's song through the menu's music player: the whole song file from the point where its
     /// preview starts, until <see cref="Stop"/> or the end of the song, when the player goes back to the menu music by
     /// itself. Same player and volume as the game's song list. Main thread only.
     /// </summary>

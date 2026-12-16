@@ -5,7 +5,7 @@ using Zenject;
 
 namespace BeatSaberBingo.Installers
 {
-    /// <summary>App-wide services that must outlive scene changes: the server connection (DESIGN 5.3).</summary>
+    /// <summary>App-wide services that must outlive scene changes: the server connection.</summary>
     internal class AppInstaller : Installer
     {
         public override void InstallBindings()

@@ -5,7 +5,7 @@ using BeatSaberBingo.Core.Maps;
 
 namespace BeatSaberBingo.Core.Rules
 {
-    /// <summary>What a score did to a tile (DESIGN 2.3).</summary>
+    /// <summary>What a score did to a tile.</summary>
     public enum ClaimKind
     {
         /// <summary>The score was not high enough to change anything.</summary>

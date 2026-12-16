@@ -7,3 +7,13 @@ Refs/
 *.suo
 # Made per machine from the local game install (dev client's maplist command)
 BeatSaberBingo.Server/maps.dev.json
+
+# Local only: agent notes and the public server's deployment files
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+docs/DESIGN.md
+.claude/
+fly.toml
+Dockerfile
+.dockerignore

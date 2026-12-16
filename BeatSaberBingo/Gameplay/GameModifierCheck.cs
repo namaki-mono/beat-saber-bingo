@@ -8,7 +8,7 @@ namespace BeatSaberBingo.Gameplay
     /// <summary>
     /// Logs, once per game start, what the game itself says about our modifiers: each one's score multiplier and which
     /// modifiers it rules out. Core hard-codes the conflicts (<see cref="Modifiers.Conflict"/>), since the server can't
-    /// read the game's assets; a warning here means a game update changed them (DESIGN 3.4). The model isn't bound in
+    /// read the game's assets; a warning here means a game update changed them. The model isn't bound in
     /// the menu's container (seen in game), so it is found among the loaded assets; if it isn't loaded yet at menu
     /// start, the first tile start tries again.
     /// </summary>

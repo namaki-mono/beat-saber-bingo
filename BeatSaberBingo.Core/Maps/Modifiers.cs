@@ -5,7 +5,7 @@ using System.Linq;
 namespace BeatSaberBingo.Core.Maps
 {
     /// <summary>
-    /// Tile modifiers (DESIGN 3.4): which ones exist, which can't go together, how tiles get them, and what they do to
+    /// Tile modifiers: which ones exist, which can't go together, how tiles get them, and what they do to
     /// the score cap.
     /// </summary>
     public static class Modifiers

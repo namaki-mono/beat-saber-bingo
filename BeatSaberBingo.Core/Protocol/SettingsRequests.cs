@@ -1,7 +1,7 @@
 namespace BeatSaberBingo.Core.Protocol
 {
     /// <summary>
-    /// The host's settings changes on their way to the server (DESIGN 2.1). A change shows at once, the client sends
+    /// The host's settings changes on their way to the server. A change shows at once, the client sends
     /// it after a pause in clicking, and the server's snapshot takes over again once every sent change is answered.
     /// Keeps no clock: the client times the pause.
     /// </summary>

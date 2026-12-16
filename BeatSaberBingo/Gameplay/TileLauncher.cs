@@ -18,7 +18,7 @@ namespace BeatSaberBingo.Gameplay
     }
 
     /// <summary>
-    /// Starts a tile's level and reports how it went (DESIGN 4, 8.2). The level always starts with exactly the tile's
+    /// Starts a tile's level and reports how it went. The level always starts with exactly the tile's
     /// modifier: the player's own modifier picks are ignored, while their personal settings (height, colors,
     /// environment, left-handed, …) stay. A run counts only if it was cleared, outside practice, and finished with
     /// exactly the modifiers it started with.
@@ -164,7 +164,7 @@ namespace BeatSaberBingo.Gameplay
             return outcome;
         }
 
-        /// <summary>All modifiers off, except the tile's ones. The server never combines two that conflict (DESIGN 3.4).</summary>
+        /// <summary>All modifiers off, except the tile's ones. The server never combines two that conflict.</summary>
         public static GameplayModifiers ModifiersFor(IReadOnlyList<GameModifier> tileModifiers)
         {
             var modifiers = new GameplayModifiers();

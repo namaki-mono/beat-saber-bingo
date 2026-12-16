@@ -7,7 +7,7 @@ using BeatSaberBingo.Core.Rules;
 namespace BeatSaberBingo.Core.Rooms
 {
     /// <summary>
-    /// One bingo room and every rule about who may do what in it (DESIGN 2). The server owns rooms and
+    /// One bingo room and every rule about who may do what in it. The server owns rooms and
     /// forwards each client command here; the room never trusts the caller, and answers with a
     /// <see cref="CommandResult"/> carrying the events to broadcast.
     ///
@@ -45,7 +45,7 @@ namespace BeatSaberBingo.Core.Rooms
         public DateTime? StartedAt { get; private set; }
         /// <summary>When the time limit runs out, if the game has one.</summary>
         public DateTime? EndsAt => StartedAt + Settings.TimeLimit;
-        /// <summary>When lines start to win, if the game has a grace period (DESIGN 2.4).</summary>
+        /// <summary>When lines start to win, if the game has a grace period.</summary>
         public DateTime? GraceEndsAt => Settings.GracePeriod > TimeSpan.Zero ? StartedAt + Settings.GracePeriod : null;
         private bool InGrace => Phase == RoomPhase.Running && GraceEndsAt.HasValue && _clock.UtcNow < GraceEndsAt.Value;
         /// <summary>The outcome once the game has ended.</summary>
@@ -57,7 +57,7 @@ namespace BeatSaberBingo.Core.Rooms
         // ---- Seats ----
 
         /// <summary>Whether <see cref="Join"/> would seat this player (the name aside), without changing anything. Home offers
-        /// Rejoin only when it would (DESIGN 7.2).</summary>
+        /// Rejoin only when it would.</summary>
         public RoomError CanJoin(string playerId)
         {
             if (string.IsNullOrWhiteSpace(playerId)) return RoomError.InvalidPlayer;
@@ -127,7 +127,7 @@ namespace BeatSaberBingo.Core.Rooms
 
         /// <summary>
         /// Server only, not a player command: makes another player host. The server uses it when the host's connection
-        /// has been down for a while (DESIGN 7.2), since only it knows who is connected.
+        /// has been down for a while, since only it knows who is connected.
         /// </summary>
         public CommandResult TransferHost(string newHostId)
         {
@@ -237,7 +237,7 @@ namespace BeatSaberBingo.Core.Rooms
         // ---- Game ----
 
         /// <summary>
-        /// A cleared run's final score on a tile (DESIGN 2.3). Claims, raises or steals the tile, and ends the game
+        /// A cleared run's final score on a tile. Claims, raises or steals the tile, and ends the game
         /// when it completes a line for the scoring team. A score that arrives after the time limit ran out ends the
         /// game by time and is refused.
         /// </summary>
@@ -251,7 +251,7 @@ namespace BeatSaberBingo.Core.Rooms
             if (Phase != RoomPhase.Running) return CommandResult.Fail(RoomError.WrongPhase, events);
             if (!player.Team.HasValue) return CommandResult.Fail(RoomError.NotOnTeam);
             if (tileIndex < 0 || tileIndex >= Board.Tiles.Count) return CommandResult.Fail(RoomError.InvalidTile);
-            // Scores are before modifiers (DESIGN 2.3), so the map's own maximum is the cap on every tile
+            // Scores are before modifiers, so the map's own maximum is the cap on every tile
             int? cap = Board.Tiles[tileIndex].Spec.MaxScore;
             if (score < 0 || (cap.HasValue && score > cap.Value)) return CommandResult.Fail(RoomError.InvalidScore);
 

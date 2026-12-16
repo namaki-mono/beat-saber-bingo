@@ -1,6 +1,6 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
   <!-- A panel per team side by side, a Spectators panel under them, the buttons, then a message panel only while there
-       is a message (bs-ui-design 2-3). Code sets the team panels' widths, which share the 112 between them
+       is a message. Code sets the team panels' widths, which share the 112 between them
        (TeamPanel.SetWidth). Every text sits in a sized row, since sizes on a <text> itself are ignored. Height:
        2 + 39.5 + 17 + 9 + 7 + spacing 3 = 77.5. -->
   <vertical pref-width='112' min-width='112' child-expand-height='false' child-align='UpperCenter' pad-top='2' spacing='1'>

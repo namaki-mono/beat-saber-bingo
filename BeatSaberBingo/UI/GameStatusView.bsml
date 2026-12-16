@@ -1,5 +1,5 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
-  <!-- Two panels from the top (bs-ui-design 2-3) that fill the 120 x 80 side screen: the events nearest the board, 72
+  <!-- Two panels from the top that fill the 120 x 80 side screen: the events nearest the board, 72
        wide, then the status, 46 wide. The status fits with all 4 teams during a game, 6.5 + 5 + 4 x 6 + pad 4, then three
        buttons, 27: 66.5. With the results it only fits because code hides the clock and shrinks the team rows to 5.5:
        6.5 + 4 x 5.5 + 18 + pad 4 + 27 = 77.5. Rows are at least 1.45x their font size: with Ellipsis, TextMeshPro hides a line that

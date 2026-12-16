@@ -14,7 +14,7 @@ using TMPro;
 namespace BeatSaberBingo.UI
 {
     /// <summary>
-    /// The game's events, beside the status (DESIGN 8.1): claims, steals, raises, joins and the win, newest first.
+    /// The game's events, beside the status: claims, steals, raises, joins and the win, newest first.
     /// A new game starts a fresh feed. Not a view of its own: the status view binds it with macro.as-host
     /// (GameStatusView.bsml) and calls <see cref="PostParse"/>.
     /// </summary>
@@ -112,7 +112,7 @@ namespace BeatSaberBingo.UI
             return (song, name) => $"<color=#7f8c9a>[{time}]</color> {text(song, name)}";
         }
 
-        /// <summary>One short line per event; players in their team's color (DESIGN 8.1).</summary>
+        /// <summary>One short line per event; players in their team's color.</summary>
         private LineWriter DescribeEvent(EventDto e, RoomSnapshot room)
         {
             string fullName = e.PlayerId != null && _names.TryGetValue(e.PlayerId, out var known) ? known : "Someone";

@@ -1,5 +1,5 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
-  <!-- Two panels side by side (DESIGN 8.1), laid out the BeatLeader way (bs-ui-design): a fixed-width root, a
+  <!-- Two panels side by side, laid out the BeatLeader way: a fixed-width root, a
        fixed-height row of columns, and every text inside its own sized row. Sizes on a <text> itself are ignored. -->
   <vertical pref-width='118' min-width='118' child-expand-height='false' pad-top='2'>
     <horizontal pref-height='74' min-height='74' spacing='4' horizontal-fit='PreferredSize' child-expand-width='false' child-align='UpperCenter'>

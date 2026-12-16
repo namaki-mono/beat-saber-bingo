@@ -17,7 +17,7 @@ using UnityEngine.UI;
 namespace BeatSaberBingo.UI
 {
     /// <summary>
-    /// The room's teams: a panel each with its players and a Join button, and the host's Start / End buttons (DESIGN 8.1).
+    /// The room's teams: a panel each with its players and a Join button, and the host's Start / End buttons.
     /// Everything shown comes from the server's latest snapshot; buttons only ask the server.
     /// </summary>
     [ViewDefinition("BeatSaberBingo.UI.LobbyView.bsml")]

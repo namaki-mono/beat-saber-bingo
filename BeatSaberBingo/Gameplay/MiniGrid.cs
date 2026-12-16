@@ -8,7 +8,7 @@ using ImageResources = BeatSaberMarkupLanguage.Utilities.ImageResources;
 namespace BeatSaberBingo.Gameplay
 {
     /// <summary>
-    /// The whole board as small colored squares, beside the tile info during a song (DESIGN 8.2): the holder's team
+    /// The whole board as small colored squares, beside the tile info during a song: the holder's team
     /// color, gray for nobody, and a white outline around the tile being played.
     /// </summary>
     internal sealed class MiniGrid : MonoBehaviour

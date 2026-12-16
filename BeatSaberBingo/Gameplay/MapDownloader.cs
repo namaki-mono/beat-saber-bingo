@@ -14,7 +14,7 @@ namespace BeatSaberBingo.Gameplay
 {
     /// <summary>
     /// BeatSaver's file hosts. Addresses are built here from a map's hash, never taken from the server or anywhere
-    /// else (DESIGN 7.5), so a server can't point players at other downloads.
+    /// else, so a server can't point players at other downloads.
     /// </summary>
     internal static class BeatSaverFiles
     {
@@ -24,7 +24,7 @@ namespace BeatSaberBingo.Gameplay
     }
 
     /// <summary>
-    /// Downloads tiles' maps from BeatSaver into CustomLevels and waits for SongCore to load them (DESIGN 8.2), one at a
+    /// Downloads tiles' maps from BeatSaver into CustomLevels and waits for SongCore to load them, one at a
     /// time per map. Extraction follows BeatFisher's (and BetterSongSearch's) safety rules: root-level files only, a size
     /// cap, Info.dat required. Main thread only.
     /// </summary>

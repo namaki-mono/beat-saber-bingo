@@ -60,7 +60,7 @@ namespace BeatSaberBingo.Server
     }
 
     /// <summary>
-    /// The server's rooms and the protocol's rules (DESIGN 6, 7). Every entry point takes one lock, so commands run
+    /// The server's rooms and the protocol's rules. Every entry point takes one lock, so commands run
     /// one at a time and never race; they only queue frames, so the lock is never held across I/O.
     /// The game rules themselves live in <see cref="Room"/>.
     /// </summary>
@@ -189,7 +189,7 @@ namespace BeatSaberBingo.Server
 
         /// <summary>
         /// A host whose connection has been down for <see cref="BingoServerOptions.HostAwayLimit"/> hands host to the
-        /// earliest-joined connected player, so the room isn't stuck waiting (DESIGN 7.2). It doesn't come back when
+        /// earliest-joined connected player, so the room isn't stuck waiting. It doesn't come back when
         /// they return. Not while maps are being picked: that start belongs to the host who asked for it.
         /// </summary>
         private void PassHostIfAway(RoomHost host, DateTime now)
@@ -356,7 +356,7 @@ namespace BeatSaberBingo.Server
         }
 
         /// <summary>
-        /// Whether the room the player was last in would seat them now, or lacks only a free seat (DESIGN 7.2), or null while their address may not try
+        /// Whether the room the player was last in would seat them now, or lacks only a free seat, or null while their address may not try
         /// codes. A miss counts as a wrong code, as in <see cref="OnJoinRoom"/>, so this can't be used to find private rooms.
         /// </summary>
         private bool? CanRejoin(ClientSession session, string typed, DateTime now)
@@ -467,7 +467,7 @@ namespace BeatSaberBingo.Server
                     return;
                 }
 
-                // Modifiers go on here, the same way for every map source (DESIGN 3.4)
+                // Modifiers go on here, the same way for every map source
                 var settings = host.Room.Settings;
                 var tiles = Modifiers.Roll(result.Tiles, settings.ModifierChance, settings.MaxModifiersPerTile, settings.AllowedModifiers, _random);
 

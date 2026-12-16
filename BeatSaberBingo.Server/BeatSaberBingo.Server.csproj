@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- The dedicated server (DESIGN 5, 7). Runs on localhost during development (see CLAUDE.md for the command). -->
+  <!-- The dedicated server. Runs on localhost during development. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>disable</Nullable>

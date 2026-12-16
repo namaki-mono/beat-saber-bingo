@@ -12,7 +12,7 @@ using UnityEngine.UI;
 
 namespace BeatSaberBingo.UI
 {
-    /// <summary>Everyone in the room, with their team and whether they're connected. The host can remove a player (DESIGN 7.3).</summary>
+    /// <summary>Everyone in the room, with their team and whether they're connected. The host can remove a player.</summary>
     [ViewDefinition("BeatSaberBingo.UI.PlayersView.bsml")]
     internal class PlayersViewController : BSMLAutomaticViewController, TableView.IDataSource
     {

@@ -40,14 +40,14 @@ namespace BeatSaberBingo.Server
             Fail(ErrorCodes.NotEnoughMaps, $"Found {found} of the {needed} maps a board needs {where}.");
     }
 
-    /// <summary>Picks the maps for a new board (DESIGN 3).</summary>
+    /// <summary>Picks the maps for a new board.</summary>
     public interface ITileSource
     {
         /// <summary>Exactly <see cref="RoomSettings.TileCount"/> tiles on different maps, or why not.</summary>
         Task<TileResult> GetTilesAsync(TileRequest request, CancellationToken token);
     }
 
-    /// <summary>Shared rules for turning a BeatSaver map into a tile (DESIGN 3.3).</summary>
+    /// <summary>Shared rules for turning a BeatSaver map into a tile.</summary>
     public static class TilePicking
     {
         /// <summary>
@@ -81,7 +81,7 @@ namespace BeatSaberBingo.Server
     }
 
     /// <summary>
-    /// Random BeatSaver maps that pass the room's filters (DESIGN 3.1). BeatSaver's search narrows the pool; every map
+    /// Random BeatSaver maps that pass the room's filters. BeatSaver's search narrows the pool; every map
     /// and difficulty is checked again here, since the search's filters are coarser (NPS on any difficulty, for one).
     ///
     /// BeatSaver caches searches by URL, so one page returns the same "random" maps for a while. Page 0 only tells how
@@ -164,7 +164,7 @@ namespace BeatSaberBingo.Server
     }
 
     /// <summary>
-    /// Random maps from the host's playlist (DESIGN 3.2). Each hash is looked up on BeatSaver: unknown maps are dropped
+    /// Random maps from the host's playlist. Each hash is looked up on BeatSaver: unknown maps are dropped
     /// (nobody could download them), as are versions of maps BeatSaver doesn't publish now. The lookup gives the
     /// difficulties and maximum scores. The host's list is trusted: no filters apply. Highlighted difficulties are used
     /// when the playlist has them; otherwise any Standard difficulty, mod maps included.

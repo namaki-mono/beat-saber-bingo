@@ -4,7 +4,7 @@ namespace BeatSaberBingo.Core.Rooms
 {
     /// <summary>
     /// Cleans display names before anyone else sees them. Names come from platform accounts, but a modified client
-    /// could send anything, so the server never trusts them as given (DESIGN 7.3).
+    /// could send anything, so the server never trusts them as given.
     /// </summary>
     public static class PlayerNames
     {

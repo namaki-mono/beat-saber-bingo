@@ -1,6 +1,6 @@
 using Mono.Cecil;
 // Checks a built mod DLL against a game install: every game, BSML, SiraUtil and SongCore type and member it uses must
-// exist there. Catches what a source build misses, such as a field that became a property (DESIGN 5.3).
+// exist there. Catches what a source build misses, such as a field that became a property.
 // Usage: dotnet run --project tools/BeatSaberBingo.RefCheck -- <BeatSaberBingo.dll> <game folder>
 if (args.Length != 2) { Console.WriteLine("Usage: <mod dll> <game folder>"); return 2; }
 var game = args[1];

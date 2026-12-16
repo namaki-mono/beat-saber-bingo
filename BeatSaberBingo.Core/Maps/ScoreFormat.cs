@@ -3,7 +3,7 @@ using System.Globalization;
 namespace BeatSaberBingo.Core.Maps
 {
     /// <summary>
-    /// Scores as players read them: a percent of the map's unmodified maximum, as the leaderboards show it (DESIGN 8.2).
+    /// Scores as players read them: a percent of the map's unmodified maximum, as the leaderboards show it.
     /// Positive modifiers can take it past 100%. Without a known maximum (a map list without them), the raw score shows.
     /// </summary>
     public static class ScoreFormat

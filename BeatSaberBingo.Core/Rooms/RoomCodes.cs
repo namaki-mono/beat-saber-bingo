@@ -5,7 +5,7 @@ using System.Text;
 namespace BeatSaberBingo.Core.Rooms
 {
     /// <summary>
-    /// Room codes (DESIGN 7.1): 4 characters from an alphabet without look-alikes (no 0/O, 1/I/L, U/V),
+    /// Room codes: 4 characters from an alphabet without look-alikes (no 0/O, 1/I/L, U/V),
     /// 29⁴ ≈ 700,000 codes. Players may type them in any case, with or without spaces and dashes.
     /// </summary>
     public static class RoomCodes

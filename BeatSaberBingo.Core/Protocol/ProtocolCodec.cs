@@ -40,7 +40,7 @@ namespace BeatSaberBingo.Core.Protocol
     /// </summary>
     public static class ProtocolCodec
     {
-        /// <summary>Bump on any breaking change (DESIGN 6).</summary>
+        /// <summary>Bump on any breaking change.</summary>
         public const int Version = 4;
 
         private static readonly Dictionary<string, Type> TypesByName = new Dictionary<string, Type>

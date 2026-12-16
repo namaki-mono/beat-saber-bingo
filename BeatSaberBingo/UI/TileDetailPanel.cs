@@ -15,7 +15,7 @@ using UnityEngine.UI;
 namespace BeatSaberBingo.UI
 {
     /// <summary>
-    /// The selected tile: its map, difficulty, modifier and holder, and Play (DESIGN 8.2). Not a view of its own: the
+    /// The selected tile: its map, difficulty, modifier and holder, and Play. Not a view of its own: the
     /// board's pop-up binds it with macro.as-host (BoardView.bsml), and the board calls <see cref="PostParse"/>.
     /// </summary>
     internal class TileDetailPanel
@@ -76,7 +76,7 @@ namespace BeatSaberBingo.UI
 
         [UIAction("close")] private void Close() => CloseClicked?.Invoke();
 
-        /// <summary>The No Fail toggle, remembered in the config (DESIGN 4).</summary>
+        /// <summary>The No Fail toggle, remembered in the config.</summary>
         [UIValue("no-fail")]
         private bool NoFail
         {

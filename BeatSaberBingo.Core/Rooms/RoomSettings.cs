@@ -5,7 +5,7 @@ using BeatSaberBingo.Core.Maps;
 
 namespace BeatSaberBingo.Core.Rooms
 {
-    /// <summary>Who may join once a game has started, until the room is back in the lobby (DESIGN 7.2).</summary>
+    /// <summary>Who may join once a game has started, until the room is back in the lobby.</summary>
     public enum HotJoin
     {
         /// <summary>Anyone, and players without a team may pick one. First, so a missing protocol field means this.</summary>
@@ -16,7 +16,7 @@ namespace BeatSaberBingo.Core.Rooms
         Spectator
     }
 
-    /// <summary>The host's lobby settings (DESIGN 2.1, 3). Immutable: changing settings replaces the object.</summary>
+    /// <summary>The host's lobby settings. Immutable: changing settings replaces the object.</summary>
     public sealed class RoomSettings
     {
         public const int MinTeams = 2;
@@ -25,13 +25,13 @@ namespace BeatSaberBingo.Core.Rooms
         public const int MaxGridSize = 7;
         public static readonly TimeSpan MinTimeLimit = TimeSpan.FromMinutes(5);
         public static readonly TimeSpan MaxTimeLimit = TimeSpan.FromHours(3);
-        /// <summary>The longest grace period; zero turns grace off (DESIGN 2.4).</summary>
+        /// <summary>The longest grace period; zero turns grace off.</summary>
         public static readonly TimeSpan MaxGracePeriod = TimeSpan.FromMinutes(20);
         public static readonly TimeSpan DefaultGracePeriod = TimeSpan.FromMinutes(5);
 
         public static RoomSettings Default { get; } = new RoomSettings(teamCount: 2, gridSize: 5, timeLimit: null);
 
-        /// <summary>The share of tiles that get a modifier by default (DESIGN 3.4).</summary>
+        /// <summary>The share of tiles that get a modifier by default.</summary>
         public const double DefaultModifierChance = 0;
 
         public RoomSettings(int teamCount, int gridSize, TimeSpan? timeLimit,
@@ -71,7 +71,7 @@ namespace BeatSaberBingo.Core.Rooms
         public bool IsPublic { get; }
 
         /// <summary>
-        /// How long after the start a line can't win yet; zero for none. A line held when it ends wins then (DESIGN 2.4).
+        /// How long after the start a line can't win yet; zero for none. A line held when it ends wins then.
         /// </summary>
         public TimeSpan GracePeriod { get; }
 

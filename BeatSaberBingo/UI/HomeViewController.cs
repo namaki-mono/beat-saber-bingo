@@ -17,7 +17,7 @@ using UnityEngine.UI;
 namespace BeatSaberBingo.UI
 {
     /// <summary>
-    /// The intro (DESIGN 8.1): what the mod is and how to play on the left; the public rooms (with filters), Create,
+    /// The intro: what the mod is and how to play on the left; the public rooms (with filters), Create,
     /// Quick Join and Join on the right. The list refreshes by polling while this screen is showing.
     /// </summary>
     [ViewDefinition("BeatSaberBingo.UI.HomeView.bsml")]
@@ -208,7 +208,7 @@ namespace BeatSaberBingo.UI
         [UIAction("#post-parse")]
         private void PostParse()
         {
-            // Wrapped texts: pin their width so TextMeshPro's one-line width can't widen the row (bs-ui-design 2)
+            // Wrapped texts: pin their width so TextMeshPro's one-line width can't widen the row
             UiLayout.PinWidth(_status, 58f);
             UiLayout.PinWidth(_intro, 44f);
             UiLayout.PinWidth(_howTo, 44f);

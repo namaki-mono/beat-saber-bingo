@@ -18,14 +18,14 @@ namespace BeatSaberBingo.Networking
     }
 
     /// <summary>
-    /// The game's side of the protocol (DESIGN 6, 8): connects on demand, says hello, keeps the latest room snapshot,
+    /// The game's side of the protocol: connects on demand, says hello, keeps the latest room snapshot,
     /// and takes the seat back after a dropped connection. App-scoped, so it survives the menu → song → menu trip.
     /// Main thread only: UI calls it, and <see cref="BingoConnection"/> raises its events on the main thread.
     /// It never decides anything about the game; it sends what the player did and shows what the server says.
     /// </summary>
     internal sealed class BingoClient : IDisposable
     {
-        /// <summary>The public server, on Fly.io (DESIGN 7.5). Developer Mode uses its own address instead.</summary>
+        /// <summary>The public server, on Fly.io. Developer Mode uses its own address instead.</summary>
         public const string PublicServerUrl = "wss://beat-saber-bingo.fly.dev/ws";
 
         private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
@@ -40,7 +40,7 @@ namespace BeatSaberBingo.Networking
         private bool _disposed;
         /// <summary>Whether the last welcome took back a seat (the room snapshot follows it).</summary>
         private bool _resumedSeat;
-        /// <summary>The saved room code the server last said would seat the player, or null (DESIGN 7.2).</summary>
+        /// <summary>The saved room code the server last said would seat the player, or null.</summary>
         private string _rejoinOpenFor;
         /// <summary>The room code the last list request asked about.</summary>
         private string _rejoinAsked;
@@ -48,7 +48,7 @@ namespace BeatSaberBingo.Networking
         private bool _rejoinUnchecked;
         /// <summary>A Create was sent: its room snapshot gets the host's saved settings.</summary>
         private bool _applySavedSettings;
-        /// <summary>The host's settings changes on their way, shown before the server answers (DESIGN 2.1).</summary>
+        /// <summary>The host's settings changes on their way, shown before the server answers.</summary>
         private readonly SettingsRequests _settings = new SettingsRequests();
         /// <summary>Bumped by each change, so only the last of a burst sends.</summary>
         private int _settingsChange;
@@ -276,7 +276,7 @@ namespace BeatSaberBingo.Networking
                 problem = "The server address is not valid.";
                 return false;
             }
-            // Unencrypted only for a developer's own local server (DESIGN 7.5)
+            // Unencrypted only for a developer's own local server
             if (uri.Scheme == "ws" && !_config.DeveloperMode)
             {
                 problem = "The server address must be secure (wss://).";
@@ -399,7 +399,7 @@ namespace BeatSaberBingo.Networking
             else GoOffline(null);
         }
 
-        /// <summary>Tries to take the seat back a few times before giving up (DESIGN 7.2).</summary>
+        /// <summary>Tries to take the seat back a few times before giving up.</summary>
         private async void Reconnect()
         {
             try
@@ -429,7 +429,7 @@ namespace BeatSaberBingo.Networking
 
         // ---- Messages from the server ----
 
-        /// <summary>Reads whether the saved room would take the player back (DESIGN 7.2).</summary>
+        /// <summary>Reads whether the saved room would take the player back.</summary>
         private void OnRejoinAnswer(RoomListMessage list)
         {
             if (list.RejoinCode == null)

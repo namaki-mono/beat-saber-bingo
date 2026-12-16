@@ -24,7 +24,7 @@ namespace BeatSaberBingo.Gameplay
     }
 
     /// <summary>
-    /// The player's own playlists, for playlist rooms (DESIGN 3.2). Only map hashes and highlighted Standard
+    /// The player's own playlists, for playlist rooms. Only map hashes and highlighted Standard
     /// difficulties leave the game; the server never sees the files. BeatSaberPlaylistsLib is optional: without it
     /// there are no playlists, and rooms can only use BeatSaver.
     /// </summary>

@@ -6,7 +6,7 @@ using BeatSaberBingo.Core.Rooms;
 
 namespace BeatSaberBingo.Core.Maps
 {
-    /// <summary>Where a room's maps come from (DESIGN 3).</summary>
+    /// <summary>Where a room's maps come from.</summary>
     public enum MapSource
     {
         /// <summary>Random BeatSaver maps that pass the room's filters.</summary>
@@ -26,9 +26,9 @@ namespace BeatSaberBingo.Core.Maps
     }
 
     /// <summary>
-    /// The host's map filters for BeatSaver rooms (DESIGN 3.1, 3.3). Rating, leaderboard, curation and length pick
+    /// The host's map filters for BeatSaver rooms. Rating, leaderboard, curation and length pick
     /// maps; the difficulty and notes-per-second ranges and <see cref="ModMaps"/> pick each tile's difficulty.
-    /// Playlist rooms use none of them (DESIGN 3.2). A maximum of 0 means no limit. Immutable.
+    /// Playlist rooms use none of them. A maximum of 0 means no limit. Immutable.
     /// </summary>
     public sealed class MapFilters
     {
@@ -105,7 +105,7 @@ namespace BeatSaberBingo.Core.Maps
     }
 
     /// <summary>
-    /// The maps a playlist room draws from (DESIGN 3.2). The host's game reads the playlist and sends it; the server
+    /// The maps a playlist room draws from. The host's game reads the playlist and sends it; the server
     /// never sees the host's files. Untrusted, so <see cref="TryCreate"/> checks every entry.
     /// </summary>
     public sealed class MapPool

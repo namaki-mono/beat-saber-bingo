@@ -1,7 +1,7 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
   <!-- 49 cells (a 7x7 board at most); code shows the board's size² of them and sizes the grid to fit about 92 x 76.
        Each cell is a solid square in the holder's color (neutral when unclaimed) with the cover inset at the top and
-       the score on the band below it (DESIGN 8.1). The selection outline and the frame are layers outside the layout,
+       the score on the band below it. The selection outline and the frame are layers outside the layout,
        stretched over the cell in code. -->
   <vertical child-control-height='true' child-expand-height='false' child-align='MiddleCenter' pad-top='2' spacing='0'>
     <!-- "Red Wins!", after a win only: the board shrinks by this row's height (BannerHeight in code).
@@ -28,7 +28,7 @@
     </grid>
   </vertical>
 
-  <!-- The selected tile, over the board (DESIGN 8.1): opens on a tile click, closes on Close or a click outside.
+  <!-- The selected tile, over the board: opens on a tile click, closes on Close or a click outside.
        Bound to the board's TileDetailPanel. Rows are at least 1.45x their font size: with Ellipsis, TextMeshPro hides
        a line that doesn't fit the height. -->
   <modal id='tile-modal' show-event='show-tile' hide-event='hide-tile' click-off-closes='true' move-to-center='true'

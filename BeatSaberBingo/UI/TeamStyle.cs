@@ -59,7 +59,7 @@ namespace BeatSaberBingo.UI
 
         /// <summary>
         /// Pins a text's width above TextMeshPro's own preferred width, so long or wrapped text can't stretch its row
-        /// over nearby controls (BeatFisher CLAUDE.md, BSML gotchas).
+        /// over nearby controls.
         /// </summary>
         public static void PinWidth(TextMeshProUGUI text, float width)
         {

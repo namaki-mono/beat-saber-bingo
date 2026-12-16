@@ -4,7 +4,7 @@ using BeatSaberBingo.Core.Maps;
 
 namespace BeatSaberBingo.Core.Protocol
 {
-    // The payloads of the WebSocket protocol (DESIGN 6). Each class is one message type; ProtocolCodec maps
+    // The payloads of the WebSocket protocol. Each class is one message type; ProtocolCodec maps
     // them to their wire names and wraps them in the { "v", "t", "d" } envelope.
     // Every field a client sends is untrusted: the server validates it before use.
 
@@ -13,7 +13,7 @@ namespace BeatSaberBingo.Core.Protocol
     /// <summary>The first message on every connection.</summary>
     public sealed class HelloMessage
     {
-        /// <summary>The platform user id (unverified until DESIGN 7.4's identity check exists).</summary>
+        /// <summary>The platform user id (unverified: the server doesn't check platform identity yet).</summary>
         public string PlayerId;
         public string Name;
         /// <summary>"steam", "oculus", …, for display and logs.</summary>
@@ -32,10 +32,10 @@ namespace BeatSaberBingo.Core.Protocol
 
     public sealed class LeaveRoomMessage { }
 
-    /// <summary>Asks for the public rooms (DESIGN 8.1). Answered with a <see cref="RoomListMessage"/>.</summary>
+    /// <summary>Asks for the public rooms. Answered with a <see cref="RoomListMessage"/>.</summary>
     public sealed class ListRoomsMessage
     {
-        /// <summary>Optional: the room the player was last in. The answer says whether it would take them back (DESIGN 7.2).</summary>
+        /// <summary>Optional: the room the player was last in. The answer says whether it would take them back.</summary>
         public string RejoinCode;
     }
 
@@ -50,7 +50,7 @@ namespace BeatSaberBingo.Core.Protocol
         public SettingsDto Settings;
     }
 
-    /// <summary>Host only: the playlist a playlist room draws from (DESIGN 3.2). At most <see cref="MapPool.MaxEntries"/> maps.</summary>
+    /// <summary>Host only: the playlist a playlist room draws from. At most <see cref="MapPool.MaxEntries"/> maps.</summary>
     public sealed class SetMapPoolMessage
     {
         public string Name;
