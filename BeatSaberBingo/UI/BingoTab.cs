@@ -24,6 +24,20 @@ namespace BeatSaberBingo.UI
         [UIValue("tile-info")]
         private TileInfoPlacement TileInfo { get => _config.TileInfo; set => _config.TileInfo = value; }
 
+        [UIValue("status-window")]
+        private bool StatusWindow { get => _config.StatusWindow; set => _config.StatusWindow = value; }
+
+        [UIValue("status-window-draggable")]
+        private bool StatusWindowDraggable { get => _config.StatusWindowDraggable; set => _config.StatusWindowDraggable = value; }
+
+        [UIAction("reset-status-window")]
+        private void ResetStatusWindow()
+        {
+            _config.StatusWindowX = PluginConfig.DefaultStatusWindowX;
+            _config.StatusWindowY = PluginConfig.DefaultStatusWindowY;
+            _config.StatusWindowZ = PluginConfig.DefaultStatusWindowZ;
+        }
+
         public void Add() => GameplaySetup.Instance.AddTab(Name, "BeatSaberBingo.UI.BingoTab.bsml", this, MenuType.Custom);
 
         public void Remove() => GameplaySetup.Instance?.RemoveTab(Name);

@@ -194,15 +194,9 @@ namespace BeatSaberBingo.UI
             var now = DateTime.UtcNow;
             bool inGrace = room.GraceEndsAt.HasValue && room.GraceEndsAt.Value > now &&
                            !(room.EndsAt.HasValue && room.EndsAt.Value <= room.GraceEndsAt.Value);
-            string grace = inGrace ? $"Lines win in {Countdown(room.GraceEndsAt.Value - now)}" : null;
-            string time = room.EndsAt.HasValue ? $"{Countdown(room.EndsAt.Value - now)} left" : null;
+            string grace = inGrace ? $"Lines win in {RoomStatusText.Countdown(room.GraceEndsAt.Value - now)}" : null;
+            string time = RoomStatusText.TimeLeft(room.Phase, room.EndsAt, now);
             _clock.text = grace != null && time != null ? $"{grace}, {time}" : grace ?? time ?? "No time limit";
-        }
-
-        private static string Countdown(TimeSpan left)
-        {
-            if (left < TimeSpan.Zero) left = TimeSpan.Zero;
-            return left.TotalHours >= 1 ? $"{(int)left.TotalHours}:{left.Minutes:D2}:{left.Seconds:D2}" : $"{left.Minutes}:{left.Seconds:D2}";
         }
 
         private sealed class TeamRow

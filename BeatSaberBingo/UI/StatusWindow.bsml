@@ -1,0 +1,10 @@
+<!-- Fills the 46 x 15 floating screen. Code hides the second row when there is no time limit, and the first one centers. -->
+<vertical xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'
+          id='panel' pref-width='46' bg='round-rect-panel' pad='1' child-expand-height='false' child-align='MiddleCenter'>
+  <horizontal pref-width='44' pref-height='7.5'>
+    <text id='headline' text='' font-size='5' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+  </horizontal>
+  <horizontal id='time-row' pref-width='44' pref-height='5.5'>
+    <text id='time' text='' font-size='3.8' font-color='#9fb3c8' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+  </horizontal>
+</vertical>

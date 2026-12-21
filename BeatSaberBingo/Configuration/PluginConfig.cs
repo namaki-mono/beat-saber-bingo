@@ -48,6 +48,20 @@ namespace BeatSaberBingo.Configuration
         [UseConverter(typeof(EnumConverter<TileInfoPlacement>))]
         public virtual TileInfoPlacement TileInfo { get; set; } = TileInfoPlacement.Right;
 
+        /// <summary>Where the status window starts, and where Reset Window Position puts it: near the floor, just in front of the main screen: under Solo's song list and past its row of song categories.</summary>
+        public const float DefaultStatusWindowX = 0f, DefaultStatusWindowY = 0.25f, DefaultStatusWindowZ = 3.2f;
+
+        /// <summary>Shows the room's status in the menus while Bingo is closed (UI/StatusWindow).</summary>
+        public virtual bool StatusWindow { get; set; } = true;
+
+        /// <summary>Whether holding the trigger on the status window moves it.</summary>
+        public virtual bool StatusWindowDraggable { get; set; } = true;
+
+        /// <summary>The status window's place in the menu, in meters. It always faces the player, so there is no rotation.</summary>
+        public virtual float StatusWindowX { get; set; } = DefaultStatusWindowX;
+        public virtual float StatusWindowY { get; set; } = DefaultStatusWindowY;
+        public virtual float StatusWindowZ { get; set; } = DefaultStatusWindowZ;
+
         /// <summary>
         /// The settings this player last chose as host, as JSON (<c>ProtocolCodec.EncodeSettings</c>), sent again when
         /// they create a room. Empty for the defaults. Settings of someone else's room are never saved here.

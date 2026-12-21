@@ -16,6 +16,7 @@ Everyone plays on their own time: there is no shared song start, so a room can p
 - **Modifiers:** tiles can roll up to 3 game modifiers that don't conflict, plus Pro Mode. The tile forces them when you play it.
 - **Hot Join:** players can join a running game, join only as spectators, or not join at all.
 - **In-song info:** the tile's holder and the score to beat, with a mini-grid of the board.
+- **Status window:** a small window in the menus shows your room while Bingo is closed. Press it to come back, or drag it somewhere else.
 - **Fair scores:** scores are compared before modifiers and capped at the map's maximum, so percents match the game's own accuracy.
 - **Rejoin** after a crash or a dropped connection, and host handover when the host is away.
 

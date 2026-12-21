@@ -43,6 +43,13 @@ namespace BeatSaberBingo.UI
         /// game, a kick, the room closed) wait and happen when the song ends.
         /// </summary>
         private bool _inSong;
+        /// <summary>
+        /// The settings panel goes on the left once the screens stop sliding. Solo may have that same panel there when
+        /// Bingo opens, and a screen ignores a view it already shows, so it would keep Solo's tabs.
+        /// </summary>
+        private bool _setupPending;
+        /// <summary>How the mode under Bingo had set up the settings panel, given back on the way out; null when untouched.</summary>
+        private (bool Modifiers, bool Environments, bool Colors, bool Multiplayer)? _setupBefore;
 
         private void Awake()
         {
@@ -86,11 +93,13 @@ namespace BeatSaberBingo.UI
             _client.Refused += OnRefused;
 
             _shown = Wanted();
+            _setupBefore = null;
+            _setupPending = _shown == Screen.Game && Parent() != BeatSaberUI.MainFlowCoordinator;
             switch (_shown)
             {
                 case Screen.Home: ProvideInitialViewControllers(_home); break;
                 case Screen.Lobby: ProvideInitialViewControllers(_lobby, _settings, _players); break;
-                default: ProvideInitialViewControllers(_board, PrepareGameplaySetup(), _status); break;
+                default: ProvideInitialViewControllers(_board, _setupPending ? null : PrepareGameplaySetup(), _status); break;
             }
             SetTitle("Beat Saber Bingo");   // without the room code, which has its own button
             RefreshAll();
@@ -109,7 +118,30 @@ namespace BeatSaberBingo.UI
         {
             // Staying in a room keeps the connection (the Bingo button brings you back); otherwise hang up
             if (_client.Room == null) _client.Disconnect();
-            BeatSaberUI.MainFlowCoordinator.DismissFlowCoordinator(this);
+            var parent = Parent();
+            if (parent != BeatSaberUI.MainFlowCoordinator)
+            {
+                // Take the side panels off at once. Solo swaps its own right panel as soon as it is back, which would
+                // cut ours off mid-fade and leave it on screen; and the settings panel only refreshes when it comes back on
+                SetLeftScreenViewController(null, ViewController.AnimationType.None);
+                SetRightScreenViewController(null, ViewController.AnimationType.None);
+            }
+            if (_setupBefore.HasValue)
+            {
+                var before = _setupBefore.Value;
+                _setupBefore = null;
+                _gameplaySetup.Setup(before.Modifiers, before.Environments, before.Colors, before.Multiplayer,
+                    PlayerSettingsPanelController.PlayerSettingsPanelLayout.Singleplayer);
+            }
+            parent.DismissFlowCoordinator(this);
+        }
+
+        /// <summary>The flow Bingo was opened from: the main menu, or any other mode through the status window.</summary>
+        private FlowCoordinator Parent()
+        {
+            FlowCoordinator flow = BeatSaberUI.MainFlowCoordinator;
+            while (flow.childFlowCoordinator != null && flow.childFlowCoordinator != this) flow = flow.childFlowCoordinator;
+            return flow;
         }
 
         // ---- Playing a tile ----
@@ -209,7 +241,13 @@ namespace BeatSaberBingo.UI
         protected override void TransitionDidFinish()
         {
             base.TransitionDidFinish();
-            if (!isActivated || _client == null || Wanted() == _shown) return;
+            if (!isActivated || _client == null) return;
+            if (_setupPending && Wanted() == _shown)
+            {
+                _setupPending = false;
+                SetLeftScreenViewController(PrepareGameplaySetup(), ViewController.AnimationType.In);
+            }
+            if (Wanted() == _shown) return;
             Show(Wanted());
             RefreshAll();
         }
@@ -224,6 +262,7 @@ namespace BeatSaberBingo.UI
             if (screen != _shown && isActivated && !_inSong && !isInTransition)
             {
                 _shown = screen;
+                _setupPending = false;
                 switch (screen)
                 {
                     case Screen.Home: SetScreens(_home, null, null); break;
@@ -243,6 +282,9 @@ namespace BeatSaberBingo.UI
         /// </summary>
         private ViewController PrepareGameplaySetup()
         {
+            if (_setupBefore == null && Parent() != BeatSaberUI.MainFlowCoordinator)
+                _setupBefore = (_gameplaySetup._showModifiers, _gameplaySetup._showEnvironmentOverrideSettings,
+                    _gameplaySetup._showColorSchemesSettings, _gameplaySetup._showMultiplayer);
             _gameplaySetup.Setup(showModifiers: false, showEnvironmentOverrideSettings: true, showColorSchemesSettings: true,
                 showMultiplayer: false, PlayerSettingsPanelController.PlayerSettingsPanelLayout.Singleplayer);
             return _gameplaySetup;

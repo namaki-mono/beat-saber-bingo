@@ -2,4 +2,9 @@
           child-control-height='false' child-expand-height='false' pad='2' spacing='1'>
   <list-setting text='Tile Info' value='tile-info' options='placements' apply-on-change='true' bind-value='true'
                 hover-hint='Where songs show who holds the tile and the score to beat.' />
+  <toggle-setting text='Status Window' value='status-window' apply-on-change='true' bind-value='true'
+                  hover-hint='Shows your room in the menus while Bingo is closed. Press it to come back.' />
+  <toggle-setting text='Drag Status Window' value='status-window-draggable' apply-on-change='true' bind-value='true'
+                  hover-hint='Point at the window and hold the trigger to move it.' />
+  <button text='Reset Window Position' on-click='reset-status-window' />
 </vertical>
