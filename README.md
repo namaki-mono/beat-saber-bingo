@@ -23,14 +23,14 @@ Everyone plays on their own time: there is no shared song start, so a room can p
 
 | | |
 |---|---|
-| Beat Saber | **1.40.8 and later** (tested on 1.40.8 and 1.44.1). One DLL works on both. |
+| Beat Saber | **1.40.8 and later** (tested on 1.40.8, 1.44.1 and 1.47.0). One DLL works on all of them. |
 | BSIPA | ^4.3.0 |
 | BeatSaberMarkupLanguage | ^1.12.0 |
 | SiraUtil | ^3.1.0 |
 | SongCore | ^3.14.0 |
 | BeatSaberPlaylistsLib | Optional. Turns on the Playlist map source. |
 
-The manifest lists `gameVersion` 1.40.8. Versions after 1.44.1 haven't been tested.
+The manifest lists `gameVersion` 1.40.8. Newer versions log a warning about that, which is harmless.
 
 ## Installing
 
@@ -77,12 +77,16 @@ Tell the build where the game is. Create `BeatSaberBingo/BeatSaberBingo.csproj.u
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
-    <BeatSaberDir>C:\Path\To\Beat Saber</BeatSaberDir>
+    <BeatSaberDir>C:\Path\To\Beat Saber 1.40.8</BeatSaberDir>
+    <!-- Optional: newer installs that also get the built DLL, separated by ; -->
+    <ExtraGameDir>C:\Path\To\Beat Saber 1.44.1;C:\Path\To\Beat Saber 1.47.0</ExtraGameDir>
   </PropertyGroup>
 </Project>
 ```
 
-Or put the game's `Beat Saber_Data/Managed`, `Libs` and `Plugins` folders in a `Refs/` folder at the repository root.
+Build against 1.40.8, the oldest supported version: the DLL then runs on the newer ones too.
+
+Instead of setting `BeatSaberDir`, you can put the game's `Beat Saber_Data/Managed`, `Libs` and `Plugins` folders in a `Refs/` folder at the repository root.
 
 Then build:
 
@@ -90,7 +94,7 @@ Then build:
 dotnet build BeatSaberBingo/BeatSaberBingo.csproj -c Release
 ```
 
-BeatSaberModdingTools copies the DLL straight into the game's `Plugins` folder. **Close the game first**, or the copy fails on the locked DLL.
+The build copies the DLL straight into the `Plugins` folder of `BeatSaberDir` and of each install in `ExtraGameDir`. **Close the game first**, or the copy fails on the locked DLL.
 
 The version is kept in both `BeatSaberBingo/manifest.json` and `BeatSaberBingo/BeatSaberBingo.csproj`, and they must match (the build fails otherwise).
 
@@ -102,7 +106,15 @@ APIs that changed between game versions are reached by name, so a source build c
 dotnet run --project tools/BeatSaberBingo.RefCheck -- <path to BeatSaberBingo.dll> <game folder>
 ```
 
-On 1.44.1 the only expected miss is the old `StartStandardLevel`.
+Expected misses, all from the code that only runs on 1.40:
+
+| Game | Misses |
+|---|---|
+| 1.40.8 | None |
+| 1.44.1 | 1: the old `StartStandardLevel` |
+| 1.47.0 | 5: the old `StartStandardLevel`, its types `StandardLevelScenesTransitionSetupDataSO` and `RecordingToolManager/SetupData`, `BeatmapLevel.GetColorScheme` and `BeatmapKey.beatmapCharacteristic` |
+
+Names looked up at run time (`Gameplay/GameCompat.cs`, `Networking/PlatformAccount.cs`) are not checked, so also try the mod in the game.
 
 ## Running a development server
 

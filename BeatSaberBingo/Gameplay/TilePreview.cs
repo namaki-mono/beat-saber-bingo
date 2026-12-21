@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+using Zenject;
 
 namespace BeatSaberBingo.Gameplay
 {
@@ -15,17 +16,17 @@ namespace BeatSaberBingo.Gameplay
         private readonly SongPreviewPlayer _player;
         private readonly BeatmapLevelsModel _levels;
         private readonly AudioClipAsyncLoader _audio;
-        private readonly PerceivedLoudnessPerLevelModel _loudness;
+        private readonly DiContainer _container;
         private CancellationTokenSource _loading;
         /// <summary>The clip we handed to the player, until we stop it.</summary>
         private AudioClip _clip;
 
-        public TilePreview(SongPreviewPlayer player, BeatmapLevelsModel levels, AudioClipAsyncLoader audio, PerceivedLoudnessPerLevelModel loudness)
+        public TilePreview(SongPreviewPlayer player, BeatmapLevelsModel levels, AudioClipAsyncLoader audio, DiContainer container)
         {
             _player = player;
             _levels = levels;
             _audio = audio;
-            _loudness = loudness;
+            _container = container;
         }
 
         /// <summary>Loads the level's song and crosses over to it. A later call or <see cref="Stop"/> wins over one still loading.</summary>
@@ -67,7 +68,7 @@ namespace BeatSaberBingo.Gameplay
             float start = level.previewStartTime;
             if (!(start >= 0f && start < clip.length)) start = 0f;
             _clip = clip;
-            _player.CrossfadeTo(clip, _loudness.GetLoudnessCorrectionByLevelId(level.levelID), start, clip.length - start, () => _audio.UnloadSong(data));
+            _player.CrossfadeTo(clip, GameCompat.LoudnessCorrection(_container, level.levelID), start, clip.length - start, () => _audio.UnloadSong(data));
             Plugin.Log.Debug($"Song preview: playing {level.songName} from {start:0.0} of {clip.length:0.0} s.");
         }
 

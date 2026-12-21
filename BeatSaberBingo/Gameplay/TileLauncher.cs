@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BeatSaberBingo.Core.Maps;
 using BeatSaberBingo.Core.Protocol;
+using BGLib.Polyglot;
 
 namespace BeatSaberBingo.Gameplay
 {
@@ -25,8 +26,6 @@ namespace BeatSaberBingo.Gameplay
     /// </summary>
     internal sealed class TileLauncher
     {
-        private const string GameMode = "Solo";
-
         private readonly MenuTransitionsHelper _transitions;
         private readonly PlayerDataModel _playerData;
         private readonly EnvironmentsListModel _environments;
@@ -49,7 +48,7 @@ namespace BeatSaberBingo.Gameplay
         {
             var wanted = (BeatmapDifficulty)(int)tile.Difficulty;   // same order as the game's enum
             key = level.GetBeatmapKeys().FirstOrDefault(k =>
-                k.difficulty == wanted && string.Equals(k.beatmapCharacteristic.serializedName, tile.Characteristic, StringComparison.OrdinalIgnoreCase));
+                k.difficulty == wanted && string.Equals(GameCompat.CharacteristicName(k), tile.Characteristic, StringComparison.OrdinalIgnoreCase));
             return key.IsValid();
         }
 
@@ -73,15 +72,15 @@ namespace BeatSaberBingo.Gameplay
 
             Plugin.Log.Info($"Starting tile {tileIndex}: {level.songName} {key.difficulty} ({(tile.Modifiers == null || tile.Modifiers.Count == 0 ? "no modifiers" : string.Join(", ", tile.Modifiers))}{(noFail ? ", No Fail" : "")}).");
             _run.Begin(tileIndex, room);
-            Action<StandardLevelScenesTransitionSetupDataSO, LevelCompletionResults> onFinished = (setup, results) =>
+            Action<object, LevelCompletionResults> onFinished = (setup, results) =>
             {
                 _run.End();
                 finished(Judge(tileIndex, modifiers, setup, results));
             };
             try
             {
-                if (StartLevel144 != null) StartLevelNew(key, level, modifiers, onFinished);
-                else StartLevelOld(key, level, modifiers, onFinished);
+                GameCompat.StartLevel(_transitions, key, level, modifiers, _playerData.playerData, _environments,
+                    Localization.Get("BUTTON_MENU"), onFinished);
             }
             catch (Exception e)
             {
@@ -94,73 +93,38 @@ namespace BeatSaberBingo.Gameplay
             return true;
         }
 
-        // From 1.44 the game takes the back-button text and flags as a GameplayAdditionalInformation and works out the
-        // level's color scheme itself. The mod compiles against 1.40, so the newer overload is reached by reflection.
-        private static readonly Type AdditionalInfoType = Type.GetType("GameplayAdditionalInformation, DataModels");
-        private static readonly System.Reflection.MethodInfo StartLevel144 = AdditionalInfoType == null ? null :
-            typeof(MenuTransitionsHelper).GetMethods().FirstOrDefault(m =>
-                m.Name == nameof(MenuTransitionsHelper.StartStandardLevel)
-                && m.GetParameters().Length > 10 && m.GetParameters()[10].ParameterType == AdditionalInfoType);
-
-        /// <summary>1.40: the direct call. Its own method, so newer versions never compile it.</summary>
-        private void StartLevelOld(BeatmapKey key, BeatmapLevel level, GameplayModifiers modifiers,
-            Action<StandardLevelScenesTransitionSetupDataSO, LevelCompletionResults> onFinished)
+        private static RunOutcome Judge(int tile, GameplayModifiers started, object setup, LevelCompletionResults results)
         {
-            var player = _playerData.playerData;
-            var colors = player.colorSchemesSettings;
-            _transitions.StartStandardLevel(
-                GameMode, in key, level,
-                player.overrideEnvironmentSettings,
-                colors.GetOverrideColorScheme(), colors.ShouldOverrideLightshowColors(),
-                level.GetColorScheme(key.beatmapCharacteristic, key.difficulty),
-                modifiers, player.playerSpecificSettings, practiceSettings: null, _environments,
-                "Bingo", useTestNoteCutSoundEffects: false, startPaused: false,
-                beforeSceneSwitchToGameplayCallback: null, afterSceneSwitchToGameplayCallback: null,
-                levelFinishedCallback: onFinished,
-                levelRestartedCallback: null);
-        }
-
-        /// <summary>1.44: (gameMode, in key, level, environment, color scheme, lightshow colors, modifiers, player settings,
-        /// practice, environments, additional info, before, after, finished, restarted, level data, recording).</summary>
-        private void StartLevelNew(BeatmapKey key, BeatmapLevel level, GameplayModifiers modifiers,
-            Action<StandardLevelScenesTransitionSetupDataSO, LevelCompletionResults> onFinished)
-        {
-            var player = _playerData.playerData;
-            var colors = player.colorSchemesSettings;
-            var info = AdditionalInfoType.GetConstructors()[0].Invoke(new object[] { "Bingo", false, false, Type.Missing, Type.Missing });
-            var args = new object[]
+            GameCompat.LevelResult result;
+            try
             {
-                GameMode, key, level, player.overrideEnvironmentSettings,
-                colors.GetOverrideColorScheme(), colors.ShouldOverrideLightshowColors(),
-                modifiers, player.playerSpecificSettings, null, _environments, info,
-                null, null, onFinished, null
-            };
-            int count = StartLevel144.GetParameters().Length;
-            if (count > args.Length) args = args.Concat(Enumerable.Repeat(Type.Missing, count - args.Length)).ToArray();
-            StartLevel144.Invoke(_transitions, args);
-        }
+                result = GameCompat.ReadResult(setup, results);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error($"Couldn't read the result of tile {tile} on this game version: {e}");
+                return new RunOutcome { Tile = tile, Reason = "Couldn't read the result, so the run doesn't count." };
+            }
 
-        private static RunOutcome Judge(int tile, GameplayModifiers started, StandardLevelScenesTransitionSetupDataSO setup, LevelCompletionResults results)
-        {
             // The score before modifiers: everyone on a tile plays the same ones, and over the map's maximum it gives
             // the game's own accuracy (RelativeScoreAndImmediateRankCounter.relativeScore). modifiedScore is this times
             // the modifiers' multiplier.
-            var outcome = new RunOutcome { Tile = tile, Score = results.multipliedScore };
-            if (results.levelEndStateType != LevelCompletionResults.LevelEndStateType.Cleared)
-                outcome.Reason = results.levelEndStateType == LevelCompletionResults.LevelEndStateType.Failed
+            var outcome = new RunOutcome { Tile = tile, Score = result.Score };
+            if (result.EndState != "Cleared")
+                outcome.Reason = result.EndState == "Failed"
                     ? "Failed runs don't claim tiles." : "The run didn't finish.";
             // With No Fail the level goes on at zero energy and still ends Cleared; the energy stays at zero from then on
             // (GameEnergyCounter stops changing it once it reached 0), so zero energy at the end means a failed run.
             else if (started.noFailOn0Energy && results.energy <= 1e-5f)
                 outcome.Reason = "You failed with No Fail on, so the run doesn't count.";
-            else if (setup.practiceSettings != null)
+            else if (result.Practice)
                 outcome.Reason = "Practice runs don't count.";
             else if (!SameModifiers(started, results.gameplayModifiers))
                 outcome.Reason = "The modifiers changed during the run, so it doesn't count.";
             else
                 outcome.Counts = true;
 
-            Plugin.Log.Info($"Tile {tile} run: {results.levelEndStateType}, score {results.multipliedScore}, {(outcome.Counts ? "counts" : outcome.Reason)}");
+            Plugin.Log.Info($"Tile {tile} run: {result.EndState}, score {result.Score}, {(outcome.Counts ? "counts" : outcome.Reason)}");
             return outcome;
         }
 
