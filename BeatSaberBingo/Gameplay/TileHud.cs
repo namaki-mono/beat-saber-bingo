@@ -15,8 +15,8 @@ using Zenject;
 namespace BeatSaberBingo.Gameplay
 {
     /// <summary>
-    /// The tile's state during a bingo song: who holds it and the score to beat, and under that a notice
-    /// when that changes, with the whole board as a small grid on the left (<see cref="MiniGrid"/>). Fixed in the world where the player chose (<see cref="TileInfoPlacement"/>), never attached
+    /// The tile's state during a bingo song: who holds it and the score to beat, who else is playing it, and under
+    /// that a notice when the tile changes, with the whole board as a small grid on the left (<see cref="MiniGrid"/>). Fixed in the world where the player chose (<see cref="TileInfoPlacement"/>), never attached
     /// to the head. Created per song by PlayerInstaller, only for bingo runs.
     /// </summary>
     internal sealed class TileHud : MonoBehaviour
@@ -34,6 +34,8 @@ namespace BeatSaberBingo.Gameplay
         private const float HolderAlpha = 0.75f, NoticeAlpha = 0.9f;
         private const float FadeIn = 0.25f, Hold = 5f, FadeOut = 0.6f, Pulse = 0.4f;
         private const int LongestName = 14;
+        /// <summary>Names on the "Also playing" line before it counts the rest.</summary>
+        private const int MostNames = 2;
 
         private static Material _noGlow;
 
@@ -41,9 +43,11 @@ namespace BeatSaberBingo.Gameplay
         private BingoRun _run;
         private PluginConfig _config;
 
-        private TextMeshPro _holder, _notice;
+        private TextMeshPro _holder, _also, _notice;
         private MiniGrid _grid;
-        private float _textX, _noticeY, _rise;
+        /// <summary>The height of the line under the holder, and of the one below that.</summary>
+        private float _secondY, _thirdY;
+        private float _textX, _rise;
         private float _pulseTime = float.MaxValue, _noticeTime = float.MaxValue;
         /// <summary>The game ended: its notice stays up and nothing replaces it.</summary>
         private bool _over;
@@ -63,23 +67,32 @@ namespace BeatSaberBingo.Gameplay
             float distance = Vector3.Distance(transform.position, Head);
 
             _holder = CreateText("Holder", HolderSize * distance);
+            _also = CreateText("Also", NoticeSize * distance);
             _notice = CreateText("Notice", NoticeSize * distance);
-            if (_holder == null || _notice == null) { enabled = false; return; }
+            if (_holder == null || _also == null || _notice == null) { enabled = false; return; }
             // A TextMeshPro font size of 10 is one meter
-            _noticeY = -0.125f * HolderSize * distance;
+            _secondY = -0.125f * HolderSize * distance;
+            _thirdY = _secondY - 0.125f * NoticeSize * distance;
+            // At the sides the third line would hang low, so everything moves up. Not above the lanes, where a chat panel
+            // may be, nor in front of the platform, where the energy bar is
+            if (_config.TileInfo == TileInfoPlacement.Left || _config.TileInfo == TileInfoPlacement.Right)
+                transform.position += transform.up * (_secondY - _thirdY);
             _rise = 0.03f * NoticeSize * distance;
             float left = -(GridSide + GridSpace + TypicalText) / 2f * distance;
             _textX = left + (GridSide + GridSpace) * distance;
             _holder.transform.localPosition = new Vector3(_textX, 0f, 0f);
             _holder.alpha = HolderAlpha;
+            _also.transform.localPosition = new Vector3(_textX, _secondY, 0f);
+            _also.alpha = HolderAlpha;
             _notice.alpha = 0f;
             if (_run.InSameGame(_client.Room))
-                _grid = MiniGrid.Create(transform, UiLayer, new Vector3(left + GridSide / 2f * distance, _noticeY / 2f, 0f),
-                    GridSide * distance, _client.Room.Board, _run.Tile);
+                _grid = MiniGrid.Create(transform, UiLayer, new Vector3(left + GridSide / 2f * distance, _secondY / 2f, 0f),
+                    GridSide * distance, _client.Room, _client.PlayerId, _run.Tile);
 
             _client.RoomChanged += OnRoomChanged;
             _client.LeftRoom += OnLeftRoom;
             _holder.text = HolderText();
+            _also.text = AlsoText();
             CheckGameOver();   // it may have ended while the song loaded
         }
 
@@ -110,7 +123,8 @@ namespace BeatSaberBingo.Gameplay
             if (_over) return;
             if (_run.InSameGame(_client.Room))
             {
-                if (_grid != null) _grid.Show(_client.Room.Board);
+                if (_grid != null) _grid.Show(_client.Room, _client.PlayerId);
+                _also.text = AlsoText();
                 string holder = HolderText();
                 if (holder != _holder.text)
                 {
@@ -131,6 +145,7 @@ namespace BeatSaberBingo.Gameplay
             var room = _client.Room;
             if (_run.StillCounts(room)) return false;
             _over = true;
+            _also.text = "";
             int? winner = _run.InSameGame(room) ? room.Result?.WinningTeam : null;
             string what = winner.HasValue ? $"{Colored(TeamStyle.Name(winner.Value), winner.Value)} wins!"
                 : room == null ? "You're no longer in the game." : "The game has ended.";
@@ -146,6 +161,16 @@ namespace BeatSaberBingo.Gameplay
             if (!tile.Team.HasValue) return "<color=#9fb3c8>Unclaimed</color>";
             string name = tile.TopPlayerName ?? room.Players.Find(p => p.Id == tile.TopPlayerId)?.Name ?? "Someone";
             return $"{Colored(name, tile.Team.Value)} <color=#c8d6e5>· {ScoreFormat.Percent(tile.TopScore, tile.MaxScore)}</color>";
+        }
+
+        /// <summary>"Also playing: Alice, Bob +1", or nothing when nobody else is on this tile (or the room keeps it secret).</summary>
+        private string AlsoText()
+        {
+            var room = _client.Room;
+            if (!_run.InSameGame(room)) return "";
+            var others = PlayingNow.Others(room, _client.PlayerId, _run.Tile);
+            return others.Count == 0 ? ""
+                : "<color=#9fb3c8>Also playing:</color> " + PlayingNow.Names(others, MostNames, p => Colored(p.Name, p.Team.Value));
         }
 
         private string NoticeText(EventDto change)
@@ -198,7 +223,9 @@ namespace BeatSaberBingo.Gameplay
             float shown = Mathf.SmoothStep(0f, 1f, _noticeTime / FadeIn);
             float gone = Mathf.Clamp01((_noticeTime - FadeIn - Hold) / FadeOut);
             _notice.alpha = NoticeAlpha * shown * (1f - gone);
-            _notice.transform.localPosition = new Vector3(_textX, _noticeY - _rise * (1f - shown), 0f);
+            // Right under the holder, unless the names of others playing are there
+            float y = string.IsNullOrEmpty(_also.text) ? _secondY : _thirdY;
+            _notice.transform.localPosition = new Vector3(_textX, y - _rise * (1f - shown), 0f);
         }
 
         /// <summary>World-space text in the game's font that doesn't bloom, or null if the font isn't there.</summary>

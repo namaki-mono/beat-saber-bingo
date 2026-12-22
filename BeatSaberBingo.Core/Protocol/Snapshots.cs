@@ -63,6 +63,8 @@ namespace BeatSaberBingo.Core.Protocol
         public int? GraceMinutes;
         /// <summary>Who may join during a game; missing means <see cref="Rooms.HotJoin.Yes"/>.</summary>
         public HotJoin HotJoin;
+        /// <summary>Whether teams are kept from seeing what other teams are playing; null means the default, that they are.</summary>
+        public bool? FogOfWar;
 
         public static SettingsDto From(RoomSettings s) => new SettingsDto
         {
@@ -76,13 +78,14 @@ namespace BeatSaberBingo.Core.Protocol
             MaxModifiers = s.MaxModifiersPerTile,
             Public = s.IsPublic,
             GraceMinutes = (int)Math.Round(s.GracePeriod.TotalMinutes),
-            HotJoin = s.HotJoin
+            HotJoin = s.HotJoin,
+            FogOfWar = s.FogOfWar
         };
 
         public RoomSettings ToSettings() =>
             new RoomSettings(TeamCount, GridSize, TimeLimitMinutes.HasValue ? TimeSpan.FromMinutes(TimeLimitMinutes.Value) : (TimeSpan?)null,
                 Source, Filters?.ToFilters(), ModifierChance ?? RoomSettings.DefaultModifierChance, Modifiers, Public,
-                GraceMinutes.HasValue ? TimeSpan.FromMinutes(GraceMinutes.Value) : (TimeSpan?)null, HotJoin, MaxModifiers ?? 1);
+                GraceMinutes.HasValue ? TimeSpan.FromMinutes(GraceMinutes.Value) : (TimeSpan?)null, HotJoin, MaxModifiers ?? 1, FogOfWar ?? true);
 
         /// <summary>A deep copy, so editing it never changes the snapshot it came from.</summary>
         public SettingsDto Copy()
@@ -101,6 +104,8 @@ namespace BeatSaberBingo.Core.Protocol
         public int? Team;
         /// <summary>False while the player's connection is down but their seat is kept.</summary>
         public bool Connected;
+        /// <summary>The tile they are playing right now; missing for none, or when this client may not know.</summary>
+        public int? Playing;
     }
 
     public sealed class TileDto
@@ -202,9 +207,11 @@ namespace BeatSaberBingo.Core.Protocol
 
         /// <summary>
         /// The room as clients see it. <paramref name="isConnected"/> and <paramref name="preparing"/> come from the
-        /// server, which knows about connections and map picking.
+        /// server, which knows about connections and map picking. <paramref name="seesPlaying"/> says whose current tile this
+        /// snapshot may carry; everyone's without it.
         /// </summary>
-        public static RoomSnapshot From(Room room, Func<string, bool> isConnected, bool preparing = false) => new RoomSnapshot
+        public static RoomSnapshot From(Room room, Func<string, bool> isConnected, bool preparing = false,
+            Func<RoomPlayer, bool> seesPlaying = null) => new RoomSnapshot
         {
             Code = room.Code,
             Phase = room.Phase,
@@ -213,7 +220,11 @@ namespace BeatSaberBingo.Core.Protocol
             MapPoolName = room.MapPool?.Name,
             MapPoolSize = room.MapPool?.Entries.Count ?? 0,
             Preparing = preparing,
-            Players = room.Players.Select(p => new PlayerDto { Id = p.Id, Name = p.Name, Team = p.Team, Connected = isConnected(p.Id) }).ToList(),
+            Players = room.Players.Select(p => new PlayerDto
+            {
+                Id = p.Id, Name = p.Name, Team = p.Team, Connected = isConnected(p.Id),
+                Playing = seesPlaying == null || seesPlaying(p) ? p.PlayingTile : null
+            }).ToList(),
             Board = room.Board == null ? null : new BoardDto
             {
                 Size = room.Board.Size,

@@ -87,6 +87,7 @@ namespace BeatSaberBingo.UI
 
             _inSong = false;   // safety net: a dropped launch must not freeze screen changes for good
             _launcher.Reset();
+            _client.SetPlaying(null);
             _client.StateChanged += OnStateChanged;
             _client.RoomChanged += OnRoomChanged;
             _client.LeftRoom += OnLeftRoom;
@@ -155,7 +156,10 @@ namespace BeatSaberBingo.UI
             string code = room.Code;
             DateTime? startedAt = room.StartedAt;
             if (_launcher.Launch(tile, room, Configuration.PluginConfig.Instance.NoFail, outcome => OnRunFinished(outcome, code, startedAt), out var problem))
+            {
                 _inSong = true;
+                _client.SetPlaying(tile);
+            }
             else
                 Plugin.Log.Warn($"Couldn't start tile {tile}: {problem}");
         }
@@ -181,6 +185,7 @@ namespace BeatSaberBingo.UI
         {
             // Catch up on whatever changed during the song
             _inSong = false;
+            _client.SetPlaying(null);
             Show(Wanted());
             RefreshAll();
 

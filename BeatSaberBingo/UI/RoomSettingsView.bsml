@@ -11,6 +11,8 @@
                          apply-on-change='true' bind-value='true' interactable='~can-edit' />
       <increment-setting text='Board Size' value='grid-size' min='3' max='7' increment='1' integer-only='true' formatter='grid-format'
                          apply-on-change='true' bind-value='true' interactable='~can-edit' />
+      <toggle-setting text='Fog of War' value='fog-of-war' apply-on-change='true' bind-value='true' interactable='~can-edit'
+                      hover-hint='Teams can&#39;t see which tiles other teams are playing.' />
       <list-setting text='Time Limit' value='time-limit' options='time-limits' formatter='time-format'
                     apply-on-change='true' bind-value='true' interactable='~can-edit'
                     hover-hint='When time runs out, the team with the most tiles wins.' />

@@ -38,8 +38,9 @@ namespace BeatSaberBingo.Core.Rooms
             MapSource source = MapSource.BeatSaver, MapFilters filters = null,
             double modifierChance = DefaultModifierChance, IReadOnlyList<GameModifier> allowedModifiers = null,
             bool isPublic = false, TimeSpan? gracePeriod = null, HotJoin hotJoin = HotJoin.Yes,
-            int maxModifiersPerTile = 1)
+            int maxModifiersPerTile = 1, bool fogOfWar = true)
         {
+            FogOfWar = fogOfWar;
             MaxModifiersPerTile = maxModifiersPerTile;
             HotJoin = hotJoin;
             IsPublic = isPublic;
@@ -76,6 +77,9 @@ namespace BeatSaberBingo.Core.Rooms
         public TimeSpan GracePeriod { get; }
 
         public HotJoin HotJoin { get; }
+
+        /// <summary>True when teams can't see which tiles other teams are playing. On by default.</summary>
+        public bool FogOfWar { get; }
 
         public int TileCount => GridSize * GridSize;
 

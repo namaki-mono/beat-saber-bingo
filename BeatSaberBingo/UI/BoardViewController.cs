@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BeatSaberBingo.Core.Protocol;
+using BeatSaberBingo.Core.Rules;
 using BeatSaberBingo.Gameplay;
 using BeatSaberBingo.Networking;
 using BeatSaberMarkupLanguage.Attributes;
@@ -42,7 +43,13 @@ namespace BeatSaberBingo.UI
         /// never covers its neighbors), and the most it grows.
         /// </summary>
         private const float PopTime = 0.4f, PopReach = 1.3f, PopGrowth = 0.2f;
-        private static readonly Color Selected = new Color(1f, 0.85f, 0.3f);
+        /// <summary>
+        /// The glowing outline of a tile being played: how far it pokes out (neighbors share <see cref="Spacing"/>), how thick it
+        /// is, and how bright it stays at its dimmest. The rest of the gap to the tile is dark, so red shows on red.
+        /// </summary>
+        private const float GlowReach = 0.78f, GlowWidth = 0.55f, GlowLow = 0.15f;
+        /// <summary>White, since yellow would look like Yellow playing the tile.</summary>
+        private static readonly Color Selected = Color.white;
         private static readonly Color Modified = new Color(1f, 0.82f, 0.25f);
         private static readonly Color MissingCover = new Color(0.22f, 0.26f, 0.32f);
         private static readonly Color Unclaimed = new Color(0.09f, 0.11f, 0.14f);
@@ -173,6 +180,7 @@ namespace BeatSaberBingo.UI
             }
             _openWhenShown = false;
             _params.EmitEvent("show-tile");
+            Detail.Refresh();   // texts can only be measured once they have been on screen
         }
 
         private void ClosePopup()
@@ -210,6 +218,7 @@ namespace BeatSaberBingo.UI
                 var tile = board.Tiles[i];
                 bool dim = line != null && !line.Contains(i);
                 _cells[i].Show(cell - 2 * Inset, tile, _covers.Get(tile), i == SelectedTile, dim);
+                _cells[i].ShowPlaying(PlayingNow.Teams(_client.Room, _client.PlayerId, i), _grid.cellSize);
             }
 
             ShowWin(winner, line, size);
@@ -281,7 +290,8 @@ namespace BeatSaberBingo.UI
             if (_songRequested && !_tileModal.isShown) StopSong();   // however the pop-up closed
             if (_winStart.HasValue) ApplyWinProgress();
             PopTakenTiles();
-            foreach (var cell in _cells) cell.Animate();
+            float glow = Mathf.Lerp(GlowLow, 1f, PlayingNow.Glow);
+            foreach (var cell in _cells) cell.Animate(glow);
             int? winner = _client?.Room?.Result?.WinningTeam;
             if (_confetti != null) _confetti.Run(winner.HasValue ? TeamStyle.Color(winner.Value) : (Color?)null, hold: !BoardIsClear);
         }
@@ -401,6 +411,12 @@ namespace BeatSaberBingo.UI
             private float? _popStart;
             private float _popGrowth;
 
+            /// <summary>The glowing outline's bars, made when first needed, and the teams they show now.</summary>
+            private readonly List<ImageView> _bars = new List<ImageView>();
+            private int[] _playing = new int[0];
+            private Vector2 _playingSize;
+            private bool _selected;
+
             public TileCell(int index) { _index = index; }
 
             public Action<int> Clicked;
@@ -442,6 +458,48 @@ namespace BeatSaberBingo.UI
                 _cell.gameObject.SetActive(false);
             }
 
+            /// <summary>
+            /// An outline in the colors of the teams playing this tile, shared evenly. It takes the place of the selection's,
+            /// whose layer becomes the dark edge under it.
+            /// </summary>
+            public void ShowPlaying(int[] teams, Vector2 cellSize)
+            {
+                if (_cell == null) return;
+                bool on = teams.Length > 0;
+                _outline.gameObject.SetActive(on || _selected);
+                _outline.color = on ? OnTeamColor : Selected;
+                if (teams.SequenceEqual(_playing) && cellSize == _playingSize) return;
+                _playing = teams;
+                _playingSize = cellSize;
+
+                Stretch(_outline.rectTransform, on ? GlowReach : OutlineWidth);
+                Vector2 box = cellSize + 2 * GlowReach * Vector2.one;
+                var bars = on ? OutlineSplit.Bars(box.x, box.y, GlowWidth, teams.Length) : new List<OutlineBar>();
+                while (_bars.Count < bars.Count) _bars.Add(CreateBar());
+                for (int i = 0; i < _bars.Count; i++)
+                {
+                    _bars[i].gameObject.SetActive(i < bars.Count);
+                    if (i >= bars.Count) continue;
+                    _bars[i].rectTransform.anchoredPosition = new Vector2(bars[i].X, bars[i].Y);
+                    _bars[i].rectTransform.sizeDelta = new Vector2(bars[i].Width, bars[i].Height);
+                    _bars[i].color = TeamStyle.Color(teams[bars[i].Part]);
+                }
+            }
+
+            private ImageView CreateBar()
+            {
+                var go = new GameObject("PlayingBar", typeof(RectTransform)) { layer = _cell.gameObject.layer };
+                go.AddComponent<LayoutElement>().ignoreLayout = true;
+                var image = go.AddComponent<ImageView>();
+                image.material = _frame.material;
+                image.sprite = BeatSaberMarkupLanguage.Utilities.ImageResources.WhitePixel;
+                image.raycastTarget = false;
+                var rect = image.rectTransform;
+                rect.SetParent(_cell, false);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                return image;
+            }
+
             /// <summary>Grows the cell and shrinks it back, once.</summary>
             public void Pop(float growth)
             {
@@ -449,9 +507,18 @@ namespace BeatSaberBingo.UI
                 _popGrowth = growth;
             }
 
-            /// <summary>Moves a running pop along; called every frame.</summary>
-            public void Animate()
+            /// <summary>Moves a running pop along and sets the outline's glow; called every frame.</summary>
+            public void Animate(float glow)
             {
+                if (_playing.Length > 0)
+                {
+                    foreach (var bar in _bars)
+                    {
+                        var color = bar.color;
+                        color.a = glow;
+                        bar.color = color;
+                    }
+                }
                 if (!_popStart.HasValue) return;
                 float t = (Time.unscaledTime - _popStart.Value) / PopTime;
                 if (t >= 1f) _popStart = null;
@@ -482,7 +549,7 @@ namespace BeatSaberBingo.UI
                 _cover.DefaultColor = art;
                 _cover.HighlightColor = Color.Lerp(art, Color.white, 0.35f);
                 _cover.color = art;
-                _outline.gameObject.SetActive(selected);
+                _selected = selected;   // ShowPlaying draws the outline
 
                 // On a team's color the score reads best in near-black; an unclaimed tile has none.
                 // A modifier shows as a short tag on the right (yellow on the neutral frame), so players can spot them

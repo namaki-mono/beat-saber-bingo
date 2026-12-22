@@ -56,6 +56,8 @@ namespace BeatSaberBingo.Core.Rooms
         public string Name { get; }
         /// <summary>The team index, or null for a spectator.</summary>
         public int? Team { get; internal set; }
+        /// <summary>The tile the player is playing right now, or null. Who may know is up to <see cref="Room.CanSeePlaying"/>.</summary>
+        public int? PlayingTile { get; internal set; }
     }
 
     public enum GameEndReason

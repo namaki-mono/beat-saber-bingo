@@ -264,6 +264,13 @@ namespace BeatSaberBingo.UI
             set => Change(s => s.Public = value, value == Current.Public);
         }
 
+        [UIValue("fog-of-war")]
+        private bool FogOfWar
+        {
+            get => Current.FogOfWar ?? true;
+            set => Change(s => s.FogOfWar = value, value == (Current.FogOfWar ?? true));
+        }
+
         private IReadOnlyList<GameModifier> Allowed => (IReadOnlyList<GameModifier>)Current.Modifiers ?? Modifiers.Pool;
 
         private bool Allows(GameModifier modifier) => Allowed.Contains(modifier);
@@ -386,7 +393,7 @@ namespace BeatSaberBingo.UI
                 nameof(CanEdit), nameof(IsBeatSaver), nameof(IsPlaylist), nameof(ShowPlaylistPicker), nameof(Note), nameof(PoolText),
                 nameof(TeamCount), nameof(GridSize), nameof(TimeLimit), nameof(GraceMinutes), nameof(Source), nameof(ModMaps), nameof(Curated), nameof(MinRating), nameof(Leaderboard),
                 nameof(MinLength), nameof(MaxLength), nameof(MinDifficulty), nameof(MaxDifficulty), nameof(MaxNps), nameof(Playlist),
-                nameof(IsPublic), nameof(HotJoinChoice), nameof(ModifierChance), nameof(MaxModifiers), nameof(ModFaster), nameof(ModSuperFast), nameof(ModSlower), nameof(ModGhost), nameof(ModArrows), nameof(ModSmall), nameof(ModPro)
+                nameof(IsPublic), nameof(HotJoinChoice), nameof(FogOfWar), nameof(ModifierChance), nameof(MaxModifiers), nameof(ModFaster), nameof(ModSuperFast), nameof(ModSlower), nameof(ModGhost), nameof(ModArrows), nameof(ModSmall), nameof(ModPro)
             })
                 NotifyPropertyChanged(name);
 

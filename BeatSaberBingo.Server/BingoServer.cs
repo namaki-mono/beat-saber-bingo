@@ -132,6 +132,7 @@ namespace BeatSaberBingo.Server
                     case StartGameMessage _: OnStartGame(session); break;
                     case ReturnToLobbyMessage _: RunCommand(session, room => room.ReturnToLobby(session.PlayerId)); break;
                     case SubmitScoreMessage m: OnSubmitScore(session, m); break;
+                    case SetPlayingMessage m: OnSetPlaying(session, m); break;
                     default: Refuse(session, ErrorCodes.BadMessage, "Not a client message."); break;
                 }
             }
@@ -151,6 +152,7 @@ namespace BeatSaberBingo.Server
 
                 seat.Session = null;
                 seat.DisconnectedAt = _clock.UtcNow;
+                host.Room.SetPlaying(session.PlayerId, null);   // the client says so again if it comes back mid-song
                 Broadcast(host, null, new EventDto { Kind = EventKind.PlayerDisconnected, PlayerId = session.PlayerId });
             }
         }
@@ -251,6 +253,7 @@ namespace BeatSaberBingo.Server
                 resumed.Session = session;
                 resumed.DisconnectedAt = null;
                 session.Room = host;
+                host.Room.SetPlaying(session.PlayerId, null);   // it may have replaced a connection that was still open
                 Broadcast(host, null, new EventDto { Kind = EventKind.PlayerReconnected, PlayerId = session.PlayerId });
             }
         }
@@ -495,6 +498,13 @@ namespace BeatSaberBingo.Server
             Send(session, new ScoreResultMessage { Tile = message.Tile, Claim = result.Claim });
         }
 
+        private void OnSetPlaying(ClientSession session, SetPlayingMessage message)
+        {
+            int? before = session.Room?.Room.FindPlayer(session.PlayerId)?.PlayingTile;
+            var result = RunCommand(session, room => room.SetPlaying(session.PlayerId, message.Tile));
+            if (result != null && result.Ok && before != message.Tile) Broadcast(session.Room, null);
+        }
+
         /// <summary>Runs a room command for a seated player: refuses with its error, and broadcasts its events.</summary>
         private CommandResult RunCommand(ClientSession session, Func<Room, CommandResult> command, bool broadcast = true)
         {
@@ -549,19 +559,35 @@ namespace BeatSaberBingo.Server
             _log.LogInformation("Room {Code} closed: {Why} ({Rooms} open)", host.Room.Code, why, _rooms.Count);
         }
 
-        /// <summary>The room's snapshot and what happened, to everyone connected in it.</summary>
+        /// <summary>
+        /// The room's snapshot and what happened, to everyone connected in it. Everyone gets the same frame, except while
+        /// a game with fog of war has someone playing: then each team gets its own, so what a team may not know never leaves
+        /// the server.
+        /// </summary>
         private void Broadcast(RoomHost host, IReadOnlyList<RoomEvent> events, EventDto extra = null)
         {
-            var message = new RoomMessage
+            var room = host.Room;
+            string Frame(int? viewerTeam)
             {
-                Room = RoomSnapshot.From(host.Room, id => host.Seats.TryGetValue(id, out var s) && s.Session != null, host.Preparing)
-            };
-            if (events != null) message.Events.AddRange(events.Select(EventDto.From));
-            if (extra != null) message.Events.Add(extra);
+                var message = new RoomMessage
+                {
+                    Room = RoomSnapshot.From(room, id => host.Seats.TryGetValue(id, out var s) && s.Session != null, host.Preparing,
+                        player => room.CanSeePlaying(viewerTeam, player))
+                };
+                if (events != null) message.Events.AddRange(events.Select(EventDto.From));
+                if (extra != null) message.Events.Add(extra);
+                return ProtocolCodec.Encode(message);
+            }
 
-            string frame = ProtocolCodec.Encode(message);
-            foreach (var seat in host.Seats.Values)
-                seat.Session?.Link.Send(frame);
+            bool perTeam = room.Settings.FogOfWar && room.Players.Any(p => p.PlayingTile.HasValue);
+            var frames = new Dictionary<int, string>();
+            foreach (var seat in host.Seats.Values.Where(s => s.Session != null))
+            {
+                int? team = perTeam ? room.FindPlayer(seat.PlayerId)?.Team : null;
+                int key = team ?? -1;   // spectators, or everyone
+                if (!frames.TryGetValue(key, out string frame)) frames[key] = frame = Frame(team);
+                seat.Session.Link.Send(frame);
+            }
         }
 
         // ---- Replies ----

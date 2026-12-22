@@ -84,6 +84,13 @@ namespace BeatSaberBingo.Core.Protocol
         public int Score;
     }
 
+    /// <summary>The player started a tile, or stopped playing. Unknown to servers from before 2026-12-21, which hang up on it.</summary>
+    public sealed class SetPlayingMessage
+    {
+        /// <summary>Missing once the run is over.</summary>
+        public int? Tile;
+    }
+
     // ---- Server → client ----
 
     public sealed class WelcomeMessage

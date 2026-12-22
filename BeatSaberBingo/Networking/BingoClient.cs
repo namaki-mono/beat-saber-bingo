@@ -229,6 +229,37 @@ namespace BeatSaberBingo.Networking
             SendPendingRun();
         }
 
+        /// <summary>
+        /// The tile the player is playing in the room's current game, or null once the run is over, so the others can see it.
+        /// Kept through a dropped connection and said again after it.
+        /// </summary>
+        public void SetPlaying(int? tile)
+        {
+            _playing = tile.HasValue && Room != null ? new PlayingTile { RoomCode = Room.Code, StartedAt = Room.StartedAt, Tile = tile.Value } : null;
+            SyncPlaying();
+        }
+
+        private sealed class PlayingTile
+        {
+            public string RoomCode;
+            public DateTime? StartedAt;
+            public int Tile;
+        }
+
+        private PlayingTile _playing;
+        /// <summary>The tile the server was last told on this connection.</summary>
+        private int? _toldPlaying;
+
+        /// <summary>Tells the server what is being played when it doesn't know yet. A run that outlasts its game counts as none.</summary>
+        private void SyncPlaying()
+        {
+            if (State != ConnectionState.Online || _connection == null || Room == null) return;
+            int? tile = _playing != null && IsCurrentGame(_playing.RoomCode, _playing.StartedAt) ? _playing.Tile : (int?)null;
+            if (tile == _toldPlaying) return;
+            _toldPlaying = tile;
+            _connection.Send(new SetPlayingMessage { Tile = tile });
+        }
+
         private sealed class PendingRun
         {
             public string RoomCode;
@@ -414,6 +445,7 @@ namespace BeatSaberBingo.Networking
                     if (problem == null)
                     {
                         SetState(ConnectionState.Online, null);
+                        SyncPlaying();   // the seat's snapshot may have come before this
                         return;
                     }
                     if (State != ConnectionState.Reconnecting) return;
@@ -457,6 +489,7 @@ namespace BeatSaberBingo.Networking
                     _resumedSeat = welcome.Resumed;
                     _rejoinUnchecked = false;   // maybe a newer server: ask again
                     _settings.Reset();   // a change sent before a drop may be lost
+                    _toldPlaying = null;   // the server forgets it with the connection
                     _config.ResumeToken = welcome.ResumeToken ?? "";
                     if (!welcome.Resumed && Room != null)
                     {
@@ -488,6 +521,7 @@ namespace BeatSaberBingo.Networking
                     }
                     RoomChanged?.Invoke(room.Events);
                     SendPendingRun();
+                    SyncPlaying();
                     break;
 
                 case RoomListMessage list:
@@ -498,6 +532,7 @@ namespace BeatSaberBingo.Networking
 
                 case LeftRoomMessage left:
                     Room = null;
+                    _toldPlaying = null;
                     _applySavedSettings = false;
                     _resumedSeat = false;
                     _settings.Reset();

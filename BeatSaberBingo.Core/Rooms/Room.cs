@@ -201,6 +201,7 @@ namespace BeatSaberBingo.Core.Rooms
 
             Board = new Board(Settings.GridSize, tiles);
             _teamsOfLeavers.Clear();
+            StopPlaying();
             StartedAt = _clock.UtcNow;
             Result = null;
             Phase = RoomPhase.Running;
@@ -228,6 +229,7 @@ namespace BeatSaberBingo.Core.Rooms
             if (Phase == RoomPhase.Lobby) return CommandResult.Fail(RoomError.WrongPhase);
 
             Phase = RoomPhase.Lobby;
+            StopPlaying();
             Board = null;
             StartedAt = null;
             Result = null;
@@ -271,6 +273,36 @@ namespace BeatSaberBingo.Core.Rooms
         }
 
         /// <summary>
+        /// The tile a player started playing, or null once they stopped. Only for showing it to others: it claims nothing
+        /// and has no event. Stopping always works, since a run can outlast its game.
+        /// </summary>
+        public CommandResult SetPlaying(string playerId, int? tileIndex)
+        {
+            var player = FindPlayer(playerId);
+            if (player == null) return CommandResult.Fail(RoomError.NotInRoom);
+            if (tileIndex.HasValue)
+            {
+                if (Phase != RoomPhase.Running) return CommandResult.Fail(RoomError.WrongPhase);
+                if (!player.Team.HasValue) return CommandResult.Fail(RoomError.NotOnTeam);
+                if (tileIndex.Value < 0 || tileIndex.Value >= Board.Tiles.Count) return CommandResult.Fail(RoomError.InvalidTile);
+            }
+            player.PlayingTile = tileIndex;
+            return CommandResult.Success();
+        }
+
+        /// <summary>
+        /// Whether someone on this team (null for a spectator) may know what a player is playing. With <see cref="RoomSettings.FogOfWar"/>
+        /// teams only see their own; spectators always see everyone.
+        /// </summary>
+        public bool CanSeePlaying(int? viewerTeam, RoomPlayer player) =>
+            !Settings.FogOfWar || !viewerTeam.HasValue || viewerTeam == player.Team;
+
+        private void StopPlaying()
+        {
+            foreach (var player in _players) player.PlayingTile = null;
+        }
+
+        /// <summary>
         /// Ends the game if its grace period ended with a line on the board, or its time limit ran out.
         /// The server calls this on a timer.
         /// </summary>
@@ -309,6 +341,7 @@ namespace BeatSaberBingo.Core.Rooms
         {
             Result = result;
             Phase = RoomPhase.Ended;
+            StopPlaying();
             events.Add(new GameEnded(result));
         }
 

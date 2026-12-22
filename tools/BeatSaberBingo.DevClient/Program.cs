@@ -118,7 +118,7 @@ while (socket.State == WebSocketState.Open)
         switch (parts[0].ToLowerInvariant())
         {
             case "help":
-                Console.WriteLine("create | join CODE | leave | public | private | rooms | team N|none | settings TEAMS SIZE [MINUTES|off] [GRACE] [yes|no|spectator] | kick PLAYERID | start | lobby | score TILE SCORE|PERCENT% | tiles | state | wait MS | quit");
+                Console.WriteLine("create | join CODE | leave | public | private | rooms | team N|none | settings TEAMS SIZE [MINUTES|off] [GRACE] [yes|no|spectator] | kick PLAYERID | start | lobby | score TILE SCORE|PERCENT% | play TILE|off | fog on|off | tiles | state | wait MS | quit");
                 Console.WriteLine("Teams are numbered from 1, as in the game. GRACE: minutes before a line can win (0 = off, default 5). The last settings argument is Hot Join (kept when left out). wait pauses a piped script.");
                 break;
             case "wait": await Task.Delay(int.Parse(parts[1])); break;
@@ -127,7 +127,7 @@ while (socket.State == WebSocketState.Open)
             case "leave": await Send(new LeaveRoomMessage()); break;
             case "team": await Send(new SetTeamMessage { Team = ParseTeam(parts[1]) }); break;
             case "settings":
-                await Send(new SetSettingsMessage { Settings = new SettingsDto { TeamCount = int.Parse(parts[1]), GridSize = int.Parse(parts[2]), TimeLimitMinutes = parts.Length > 3 && parts[3] != "off" && parts[3] != "0" ? int.Parse(parts[3]) : null, GraceMinutes = parts.Length > 4 ? (parts[4] == "off" ? 0 : int.Parse(parts[4])) : null, Public = room?.Settings.Public ?? false, HotJoin = parts.Length > 5 ? ParseHotJoin(parts[5]) : room?.Settings.HotJoin ?? HotJoin.Yes } });
+                await Send(new SetSettingsMessage { Settings = new SettingsDto { TeamCount = int.Parse(parts[1]), GridSize = int.Parse(parts[2]), TimeLimitMinutes = parts.Length > 3 && parts[3] != "off" && parts[3] != "0" ? int.Parse(parts[3]) : null, GraceMinutes = parts.Length > 4 ? (parts[4] == "off" ? 0 : int.Parse(parts[4])) : null, Public = room?.Settings.Public ?? false, FogOfWar = room?.Settings.FogOfWar, HotJoin = parts.Length > 5 ? ParseHotJoin(parts[5]) : room?.Settings.HotJoin ?? HotJoin.Yes } });
                 break;
             case "public":
             case "private":
@@ -136,6 +136,13 @@ while (socket.State == WebSocketState.Open)
                 current.Public = parts[0].ToLowerInvariant() == "public";
                 await Send(new SetSettingsMessage { Settings = current });
                 break;
+            case "fog":
+                if (room == null) { Console.WriteLine("Not in a room."); break; }
+                var edited = room.Settings.Copy();
+                edited.FogOfWar = parts[1].ToLowerInvariant() == "on";
+                await Send(new SetSettingsMessage { Settings = edited });
+                break;
+            case "play": await Send(new SetPlayingMessage { Tile = parts[1] == "off" ? null : int.Parse(parts[1]) }); break;
             case "rooms": await Send(new ListRoomsMessage()); break;
             case "kick": await Send(new KickMessage { PlayerId = parts[1] }); break;
             case "start": await Send(new StartGameMessage()); break;
@@ -198,9 +205,9 @@ static string Summary(RoomSnapshot r)
 {
     var sb = new StringBuilder($"room {r.Code} [{r.Phase}] host {r.HostId}, {r.Settings.TeamCount} teams, {r.Settings.GridSize}x{r.Settings.GridSize}");
     if (r.Settings.TimeLimitMinutes.HasValue) sb.Append($", {r.Settings.TimeLimitMinutes} min");
-    sb.Append($", grace {r.Settings.GraceMinutes ?? 5} min, hot join {r.Settings.HotJoin}");
+    sb.Append($", grace {r.Settings.GraceMinutes ?? 5} min, hot join {r.Settings.HotJoin}{(r.Settings.FogOfWar ?? true ? ", fog of war" : "")}");
     if (r.GraceEndsAt is DateTime graceEnds && r.Phase == BeatSaberBingo.Core.Rooms.RoomPhase.Running && graceEnds > DateTime.UtcNow) sb.Append($" (lines win in {(int)(graceEnds - DateTime.UtcNow).TotalSeconds}s)");
-    sb.Append(" | ").Append(string.Join(", ", r.Players.Select(p => $"{p.Name}({p.Id}){(p.Team.HasValue ? $" T{p.Team + 1}" : "")}{(p.Connected ? "" : " [away]")}")));
+    sb.Append(" | ").Append(string.Join(", ", r.Players.Select(p => $"{p.Name}({p.Id}){(p.Team.HasValue ? $" T{p.Team + 1}" : "")}{(p.Connected ? "" : " [away]")}{(p.Playing is int now ? $" [playing {now}]" : "")}")));
     if (r.Board != null)
     {
         sb.AppendLine();

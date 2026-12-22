@@ -44,6 +44,7 @@ namespace BeatSaberBingo.UI
         [UIComponent("top-score")] private TextMeshProUGUI _topScore;
         [UIComponent("own-name")] private TextMeshProUGUI _ownName;
         [UIComponent("own-score")] private TextMeshProUGUI _ownScore;
+        [UIComponent("playing")] private TextMeshProUGUI _playing;
         [UIComponent("play")] private Button _play;
 #pragma warning restore CS0649
 
@@ -183,6 +184,8 @@ namespace BeatSaberBingo.UI
             _ownName.color = me?.Team != null ? TeamStyle.Color(me.Team.Value) : UiLayout.Muted;
             _ownScore.text = showMine ? ScoreFormat.Percent(mine.Score, tile.MaxScore) : "";
 
+            _playing.text = PlayingLine(room, me?.Id);
+
             // One button: Download while the map is missing, then Play (or Needs Mod, without a mod the map needs)
             float? downloading = _downloader.Progress(tile.MapHash);
             bool needsMod = MapMods.AnyMissing(tile.Mods);
@@ -190,6 +193,22 @@ namespace BeatSaberBingo.UI
             _play.SetButtonText(downloading.HasValue ? $"{downloading.Value * 100:0}%" : needsMod ? "Needs Mod" : level == null ? "Download" : "Play");
             if (_playHint != null) _playHint.enabled = level != null && !downloading.HasValue;   // it is about playing, not downloading
             _play.interactable = CanPress(room, level, tile, downloading.HasValue);
+        }
+
+        /// <summary>The playing line's width in BoardView.bsml, and the longest name on it.</summary>
+        private const float PlayingWidth = 86f;
+        private const int LongestPlayingName = 20;
+
+        /// <summary>"Playing now: Alice, Bob +2", names in team colors, as many as fit.</summary>
+        private string PlayingLine(RoomSnapshot room, string me)
+        {
+            var players = PlayingNow.Others(room, me, _tile);
+            if (players.Count == 0) return "";
+            string Line(int most) => "<color=#9fb3c8>Playing now:</color> " + PlayingNow.Names(players, most,
+                p => $"<color={TeamStyle.HexColor(p.Team.Value)}>{Plain(UiLayout.Cut(p.Name, LongestPlayingName))}</color>");
+            int count = players.Count;
+            while (count > 1 && !UiLayout.Fits(_playing, Line(count), PlayingWidth)) count--;
+            return Line(count);
         }
 
         /// <summary>A number as the game's song list writes it, or a dash when the server doesn't know it.</summary>

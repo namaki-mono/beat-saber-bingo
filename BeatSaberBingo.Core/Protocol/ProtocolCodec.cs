@@ -57,6 +57,7 @@ namespace BeatSaberBingo.Core.Protocol
             ["startGame"] = typeof(StartGameMessage),
             ["returnToLobby"] = typeof(ReturnToLobbyMessage),
             ["submitScore"] = typeof(SubmitScoreMessage),
+            ["setPlaying"] = typeof(SetPlayingMessage),
             ["welcome"] = typeof(WelcomeMessage),
             ["room"] = typeof(RoomMessage),
             ["roomList"] = typeof(RoomListMessage),
