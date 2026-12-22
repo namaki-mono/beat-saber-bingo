@@ -32,7 +32,7 @@
        Bound to the board's TileDetailPanel. Rows are at least 1.45x their font size: with Ellipsis, TextMeshPro hides
        a line that doesn't fit the height. -->
   <modal id='tile-modal' show-event='show-tile' hide-event='hide-tile' click-off-closes='true' move-to-center='true'
-         size-delta-x='100' size-delta-y='49.5'>
+         size-delta-x='100' size-delta-y='56.5'>
     <macro.as-host host='detail'>
       <vertical pref-width='96' child-expand-height='false' child-align='UpperCenter' pad='3' spacing='1'>
         <!-- Cover, then the map at a glance like the game's song list: title and length, artist [mapper] and BPM,
@@ -63,6 +63,39 @@
               <text id='difficulty' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
             </horizontal>
           </vertical>
+        </horizontal>
+        <!-- The difficulty in numbers, with the game's own icons for them -->
+        <horizontal pref-width='90' pref-height='6' flexible-height='0' spacing='1' child-expand-width='false' child-align='MiddleCenter'>
+          <horizontal pref-width='17' pref-height='6' flexible-width='0' spacing='1' child-expand-width='false' child-expand-height='false' child-align='MiddleCenter' hover-hint='Notes Per Second'>
+            <image src='#NPSIcon' preserve-aspect='true' pref-width='3.6' pref-height='3.6' image-color='#9fb3c8' />
+            <horizontal pref-width='12' pref-height='6' flexible-width='0'>
+              <text id='nps' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+            </horizontal>
+          </horizontal>
+          <horizontal pref-width='17' pref-height='6' flexible-width='0' spacing='1' child-expand-width='false' child-expand-height='false' child-align='MiddleCenter' hover-hint='Notes'>
+            <image src='#GameNoteIcon' preserve-aspect='true' pref-width='3.6' pref-height='3.6' image-color='#9fb3c8' />
+            <horizontal pref-width='12' pref-height='6' flexible-width='0'>
+              <text id='notes' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+            </horizontal>
+          </horizontal>
+          <horizontal pref-width='17' pref-height='6' flexible-width='0' spacing='1' child-expand-width='false' child-expand-height='false' child-align='MiddleCenter' hover-hint='Walls'>
+            <image src='#ObstacleIcon' preserve-aspect='true' pref-width='3.6' pref-height='3.6' image-color='#9fb3c8' />
+            <horizontal pref-width='12' pref-height='6' flexible-width='0'>
+              <text id='walls' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+            </horizontal>
+          </horizontal>
+          <horizontal pref-width='17' pref-height='6' flexible-width='0' spacing='1' child-expand-width='false' child-expand-height='false' child-align='MiddleCenter' hover-hint='Bombs'>
+            <image src='#BombIcon' preserve-aspect='true' pref-width='3.6' pref-height='3.6' image-color='#9fb3c8' />
+            <horizontal pref-width='12' pref-height='6' flexible-width='0'>
+              <text id='bombs' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+            </horizontal>
+          </horizontal>
+          <horizontal pref-width='17' pref-height='6' flexible-width='0' spacing='1' child-expand-width='false' child-expand-height='false' child-align='MiddleCenter' hover-hint='Note Jump Speed'>
+            <image src='#FastNotesIcon' preserve-aspect='true' pref-width='3.6' pref-height='3.6' image-color='#9fb3c8' />
+            <horizontal pref-width='12' pref-height='6' flexible-width='0'>
+              <text id='njs' text='' font-size='3.6' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+            </horizontal>
+          </horizontal>
         </horizontal>
         <!-- Who holds the tile, then the player's own best when it isn't the top. Same columns, so they line up. -->
         <horizontal pref-width='90' pref-height='6' child-expand-width='false' bg='round-rect-panel' bg-color='#00000066'>

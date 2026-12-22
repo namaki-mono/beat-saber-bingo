@@ -122,6 +122,8 @@ namespace BeatSaberBingo.Core.Protocol
         /// <summary>Song length in seconds and tempo, when the server knows them. Optional.</summary>
         public int? Duration;
         public double? Bpm;
+        /// <summary>The difficulty in numbers, when the server knows them. Optional.</summary>
+        public MapStatsDto Stats;
         /// <summary>Mods the difficulty needs; missing for none.</summary>
         public List<MapMod> Mods;
         /// <summary>The holding team, or null while empty.</summary>
@@ -132,6 +134,21 @@ namespace BeatSaberBingo.Core.Protocol
         public string TopPlayerName;
         /// <summary>Each player's best accepted score on this tile, including ones that didn't take it. Optional.</summary>
         public List<PlayerScoreDto> Scores;
+    }
+
+    public sealed class MapStatsDto
+    {
+        /// <summary>Notes per second.</summary>
+        public double? Nps;
+        public int? Notes;
+        public int? Walls;
+        public int? Bombs;
+        /// <summary>Note jump speed.</summary>
+        public double? Njs;
+
+        /// <summary>Null for null.</summary>
+        public static MapStatsDto From(MapStats s) => s == null ? null
+            : new MapStatsDto { Nps = s.NotesPerSecond, Notes = s.Notes, Walls = s.Walls, Bombs = s.Bombs, Njs = s.NoteJumpSpeed };
     }
 
     public sealed class PlayerScoreDto
@@ -215,6 +232,7 @@ namespace BeatSaberBingo.Core.Protocol
                     DifficultyLabel = t.Spec.Info?.DifficultyLabel,
                     Duration = t.Spec.Info?.DurationSeconds,
                     Bpm = t.Spec.Info?.Bpm,
+                    Stats = MapStatsDto.From(t.Spec.Info?.Stats),
                     Mods = t.Spec.RequiredMods.Count == 0 ? null : t.Spec.RequiredMods.ToList(),
                     Team = t.HoldingTeam,
                     TopScore = t.TopScore,

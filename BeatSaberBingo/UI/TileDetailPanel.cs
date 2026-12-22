@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using BeatSaberBingo.Core.Maps;
 using BeatSaberBingo.Core.Protocol;
@@ -34,6 +35,11 @@ namespace BeatSaberBingo.UI
         [UIComponent("artist")] private TextMeshProUGUI _artist;
         [UIComponent("bpm")] private TextMeshProUGUI _bpm;
         [UIComponent("difficulty")] private TextMeshProUGUI _difficulty;
+        [UIComponent("nps")] private TextMeshProUGUI _nps;
+        [UIComponent("notes")] private TextMeshProUGUI _notes;
+        [UIComponent("walls")] private TextMeshProUGUI _walls;
+        [UIComponent("bombs")] private TextMeshProUGUI _bombs;
+        [UIComponent("njs")] private TextMeshProUGUI _njs;
         [UIComponent("top-name")] private TextMeshProUGUI _topName;
         [UIComponent("top-score")] private TextMeshProUGUI _topScore;
         [UIComponent("own-name")] private TextMeshProUGUI _ownName;
@@ -151,6 +157,11 @@ namespace BeatSaberBingo.UI
             _bpm.text = bpm.HasValue ? $"{bpm.Value:0.#} BPM" : "";
 
             _difficulty.text = DifficultyLine(tile);
+            _nps.text = Number(tile.Stats?.Nps, "0.00");
+            _notes.text = Number(tile.Stats?.Notes, "0");
+            _walls.text = Number(tile.Stats?.Walls, "0");
+            _bombs.text = Number(tile.Stats?.Bombs, "0");
+            _njs.text = Number(tile.Stats?.Njs, "0.0#");
 
             // The holder, then the player's own best when someone else holds the top score. Names in team colors.
             if (tile.Team.HasValue)
@@ -180,6 +191,9 @@ namespace BeatSaberBingo.UI
             if (_playHint != null) _playHint.enabled = level != null && !downloading.HasValue;   // it is about playing, not downloading
             _play.interactable = CanPress(room, level, tile, downloading.HasValue);
         }
+
+        /// <summary>A number as the game's song list writes it, or a dash when the server doesn't know it.</summary>
+        private static string Number(double? value, string format) => value?.ToString(format, CultureInfo.InvariantCulture) ?? "-";
 
         /// <summary>Whether the Download / Play button does anything now.</summary>
         private bool CanPress(RoomSnapshot room, BeatmapLevel level, TileDto tile, bool downloading)

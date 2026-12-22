@@ -74,7 +74,8 @@ namespace BeatSaberBingo.Server
             chosen.TryGetDifficulty(out var picked);
             var meta = map.Metadata;
             var info = new MapInfo(map.Id, meta?.SongName, meta?.SongSubName, meta?.SongAuthorName, meta?.LevelAuthorName,
-                meta?.Duration, meta?.Bpm, chosen.Label);
+                meta?.Duration, meta?.Bpm, chosen.Label,
+                new MapStats(chosen.Nps, chosen.Notes, chosen.Obstacles, chosen.Bombs, chosen.Njs));
             return new TileSpec(version.Hash, "Standard", picked, null,
                 chosen.MaxScore > 0 ? chosen.MaxScore : (int?)null, info, chosen.RequiredMods());
         }
@@ -235,6 +236,18 @@ namespace BeatSaberBingo.Server
         public Dictionary<MapDifficulty, int> MaxScores { get; set; } = new Dictionary<MapDifficulty, int>();
         /// <summary>The mapper's names for difficulties that have one; missing in lists made before 2026-12-15.</summary>
         public Dictionary<MapDifficulty, string> Labels { get; set; } = new Dictionary<MapDifficulty, string>();
+        /// <summary>Each difficulty in numbers; missing in lists made before 2026-12-21.</summary>
+        public Dictionary<MapDifficulty, MapListStats> Stats { get; set; } = new Dictionary<MapDifficulty, MapListStats>();
+    }
+
+    /// <summary>A difficulty's numbers in a map list file.</summary>
+    public sealed class MapListStats
+    {
+        public double? Nps { get; set; }
+        public int? Notes { get; set; }
+        public int? Walls { get; set; }
+        public int? Bombs { get; set; }
+        public double? Njs { get; set; }
     }
 
     public sealed class MapListFile
@@ -289,8 +302,10 @@ namespace BeatSaberBingo.Server
             var difficulty = map.Difficulties[_random.Next(map.Difficulties.Count)];
             int? max = map.MaxScores != null && map.MaxScores.TryGetValue(difficulty, out int known) && known > 0 ? known : null;
             string label = map.Labels != null && map.Labels.TryGetValue(difficulty, out string known2) ? known2 : null;
+            var stats = map.Stats != null && map.Stats.TryGetValue(difficulty, out var s) && s != null
+                ? new MapStats(s.Nps, s.Notes, s.Walls, s.Bombs, s.Njs) : null;
             return new TileSpec(map.Hash, map.Characteristic, difficulty, null, max,
-                new MapInfo(null, map.Name, null, null, null, difficultyLabel: label));
+                new MapInfo(null, map.Name, null, null, null, difficultyLabel: label, stats: stats));
         }
     }
 

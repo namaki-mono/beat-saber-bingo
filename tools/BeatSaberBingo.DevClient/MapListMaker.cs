@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 ///   dotnet run --project tools/BeatSaberBingo.DevClient -- maplist "D:\...\1.40.8" BeatSaberBingo.Server/maps.dev.json
 /// Hashes come from SongCore's own cache (UserData/SongCore/SongHashData.dat), so they match what the game looks up.
 /// Keeps Standard difficulties that need no mods (Noodle Extensions, Mapping Extensions, …), each with its maximum score
-/// so the board can show percents. Difficulties with chains are left out: their notes score differently.
+/// so the board can show percents, and its numbers (notes, bombs, ...) for the tile pop-up. Difficulties with chains are left out: their notes score differently.
 /// </summary>
 internal static class MapListMaker
 {
@@ -35,13 +35,24 @@ internal static class MapListMaker
 
             try
             {
-                var (name, files, allLabels) = ReadStandardDifficulties(JsonNode.Parse(File.ReadAllText(info)));
+                var (name, bpm, files, allLabels, jumpSpeeds) = ReadStandardDifficulties(JsonNode.Parse(File.ReadAllText(info)));
                 var maxScores = new Dictionary<string, int>();
+                var stats = new Dictionary<string, object>();
                 foreach (var (difficulty, file) in files)
-                    if (MaxScore(Path.Combine(dir, file)) is int max) maxScores[difficulty] = max;
+                {
+                    if (Read(Path.Combine(dir, file)) is not { } map) continue;
+                    maxScores[difficulty] = MaxScore(map.Notes);
+                    double seconds = bpm > 0 ? map.Beats * 60 / bpm.Value : 0;
+                    stats[difficulty] = new
+                    {
+                        nps = seconds > 0 ? Math.Round(map.Notes / seconds, 3) : (double?)null,
+                        notes = map.Notes, walls = map.Walls, bombs = map.Bombs,
+                        njs = jumpSpeeds.TryGetValue(difficulty, out double njs) ? njs : (double?)null
+                    };
+                }
                 if (maxScores.Count == 0) { skipped++; continue; }
                 var labels = allLabels.Where(l => maxScores.ContainsKey(l.Key)).ToDictionary(l => l.Key, l => l.Value);
-                maps.Add(new { hash = hash.ToLowerInvariant(), name, characteristic = "Standard", difficulties = maxScores.Keys.ToList(), maxScores, labels });
+                maps.Add(new { hash = hash.ToLowerInvariant(), name, characteristic = "Standard", difficulties = maxScores.Keys.ToList(), maxScores, labels, stats });
             }
             catch (Exception e) when (e is JsonException || e is InvalidOperationException || e is IOException)
             {
@@ -55,17 +66,24 @@ internal static class MapListMaker
         return 0;
     }
 
-    /// <summary>A difficulty's unmodified maximum score, or null when it has no notes or has chains.</summary>
-    private static int? MaxScore(string path)
+    /// <summary>What a difficulty holds, with the beats from its first note to its last. Null when it has no notes or has chains.</summary>
+    private static (int Notes, int Walls, int Bombs, double Beats)? Read(string path)
     {
         if (!File.Exists(path)) return null;
         var map = JsonNode.Parse(File.ReadAllText(path));
         // v2 lists bombs (type 3) with the notes; v3 and v4 keep them apart
-        int notes = map?["_notes"] is JsonArray old
-            ? old.Count(n => n?["_type"]?.GetValue<int>() is 0 or 1)
-            : (map?["colorNotes"] as JsonArray)?.Count ?? 0;
+        var old = map?["_notes"] as JsonArray;
+        var notes = old != null
+            ? old.Where(n => n?["_type"]?.GetValue<int>() is 0 or 1).ToList()
+            : (map?["colorNotes"] as JsonArray)?.ToList() ?? new List<JsonNode>();
         int chains = ((map?["burstSliders"] ?? map?["chains"]) as JsonArray)?.Count ?? 0;
-        return notes == 0 || chains > 0 ? null : MaxScore(notes);
+        if (notes.Count == 0 || chains > 0) return null;
+
+        int bombs = old != null ? old.Count(n => n?["_type"]?.GetValue<int>() == 3) : (map["bombNotes"] as JsonArray)?.Count ?? 0;
+        int walls = ((map["_obstacles"] ?? map["obstacles"]) as JsonArray)?.Count ?? 0;
+        // v3 and v4 may leave out a beat of 0
+        var beats = notes.Select(n => (n?["_time"] ?? n?["b"])?.GetValue<double>() ?? 0).ToList();
+        return (notes.Count, walls, bombs, beats.Max() - beats.Min());
     }
 
     /// <summary>115 a note, with the multiplier at x1 for the first note, x2 for the next 4, x4 for the next 8, then x8.</summary>
@@ -73,13 +91,14 @@ internal static class MapListMaker
         115 * (Math.Min(notes, 1) + 2 * Math.Clamp(notes - 1, 0, 4) + 4 * Math.Clamp(notes - 5, 0, 8) + 8 * Math.Max(notes - 13, 0));
 
     /// <summary>
-    /// The song name and its Standard difficulties without mod requirements, each with its file, and the mapper's
-    /// names for those that have one, for v2/v3 (underscored keys) and v4 Info.dat.
+    /// The song name, its tempo and its Standard difficulties without mod requirements, each with its file, note jump speed
+    /// and the mapper's name when it has one, for v2/v3 (underscored keys) and v4 Info.dat.
     /// </summary>
-    private static (string name, Dictionary<string, string> files, Dictionary<string, string> labels) ReadStandardDifficulties(JsonNode info)
+    private static (string name, double? bpm, Dictionary<string, string> files, Dictionary<string, string> labels, Dictionary<string, double> jumpSpeeds) ReadStandardDifficulties(JsonNode info)
     {
         var result = new Dictionary<string, string>();
         var labels = new Dictionary<string, string>();
+        var speeds = new Dictionary<string, double>();
         if (info?["_difficultyBeatmapSets"] is JsonArray sets)
         {
             string name = info["_songName"]?.GetValue<string>();
@@ -88,9 +107,9 @@ internal static class MapListMaker
                 if (set?["_beatmapCharacteristicName"]?.GetValue<string>() != "Standard") continue;
                 foreach (var diff in set["_difficultyBeatmaps"]?.AsArray() ?? new JsonArray())
                     Add(diff?["_difficulty"]?.GetValue<string>(), diff?["_beatmapFilename"]?.GetValue<string>(), diff?["_customData"]?["_requirements"] as JsonArray,
-                        diff?["_customData"]?["_difficultyLabel"]?.GetValue<string>());
+                        diff?["_customData"]?["_difficultyLabel"]?.GetValue<string>(), diff?["_noteJumpMovementSpeed"]?.GetValue<double>());
             }
-            return (name, result, labels);
+            return (name, info["_beatsPerMinute"]?.GetValue<double>(), result, labels, speeds);
         }
         if (info?["difficultyBeatmaps"] is JsonArray beatmaps)
         {
@@ -99,17 +118,19 @@ internal static class MapListMaker
             {
                 if (diff?["characteristic"]?.GetValue<string>() != "Standard") continue;
                 Add(diff["difficulty"]?.GetValue<string>(), diff["beatmapDataFilename"]?.GetValue<string>(), diff["customData"]?["requirements"] as JsonArray,
-                    diff["customData"]?["difficultyLabel"]?.GetValue<string>());
+                    diff["customData"]?["difficultyLabel"]?.GetValue<string>(), diff["noteJumpMovementSpeed"]?.GetValue<double>());
             }
-            return (name, result, labels);
+            return (name, info["audio"]?["bpm"]?.GetValue<double>(), result, labels, speeds);
         }
-        return (null, result, labels);
+        return (null, null, result, labels, speeds);
 
-        void Add(string difficulty, string file, JsonArray requirements, string label)
+        void Add(string difficulty, string file, JsonArray requirements, string label, double? jumpSpeed)
         {
             if (file == null || difficulty == null || !Difficulties.Contains(difficulty)) return;
             if (requirements != null && requirements.Count > 0) return;   // needs a mod: not for bingo
-            if (result.TryAdd(difficulty, file) && !string.IsNullOrWhiteSpace(label)) labels[difficulty] = label.Trim();
+            if (!result.TryAdd(difficulty, file)) return;
+            if (!string.IsNullOrWhiteSpace(label)) labels[difficulty] = label.Trim();
+            if (jumpSpeed > 0) speeds[difficulty] = jumpSpeed.Value;
         }
     }
 }

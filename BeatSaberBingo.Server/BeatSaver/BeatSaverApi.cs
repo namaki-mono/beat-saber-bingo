@@ -56,6 +56,10 @@ namespace BeatSaberBingo.Server.BeatSaver
         /// <summary>"Easy" … "ExpertPlus".</summary>
         [JsonPropertyName("difficulty")] public string Difficulty { get; set; }
         [JsonPropertyName("nps")] public double Nps { get; set; }
+        [JsonPropertyName("njs")] public double? Njs { get; set; }
+        [JsonPropertyName("notes")] public int? Notes { get; set; }
+        [JsonPropertyName("bombs")] public int? Bombs { get; set; }
+        [JsonPropertyName("obstacles")] public int? Obstacles { get; set; }
         /// <summary>Needs Noodle Extensions. (BeatSaver also has Chroma and Cinema flags; those maps play fine without them.)</summary>
         [JsonPropertyName("ne")] public bool NoodleExtensions { get; set; }
         /// <summary>Needs Mapping Extensions.</summary>

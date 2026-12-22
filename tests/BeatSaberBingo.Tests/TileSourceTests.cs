@@ -111,6 +111,50 @@ namespace BeatSaberBingo.Tests
         }
 
         [Fact]
+        public async Task A_tile_carries_its_difficultys_numbers_to_the_snapshot()
+        {
+            const string json = "{\"characteristic\":\"Standard\",\"difficulty\":\"Hard\",\"nps\":8.35,\"njs\":20.0,\"notes\":1818,\"bombs\":0,\"obstacles\":769}";
+            var api = new FakeBeatSaverApi();
+            api.Pages.Add(Enumerable.Range(0, 25).Select(i => FakeBeatSaverApi.Map(i, m =>
+                m.Versions[0].Diffs = new List<BsDifficulty> { System.Text.Json.JsonSerializer.Deserialize<BsDifficulty>(json) })).ToList());
+            var result = await new BeatSaverTileSource(api, new Random(3)).GetTilesAsync(Request(5), default);
+            var room = TestData.LobbyWithTwoTeams();
+            // The numbers have to survive the modifier roll, which rebuilds the tile
+            Assert.True(room.Start("a", result.Tiles.Select(t => t.WithModifiers(new[] { GameModifier.FasterSong })).ToList()).Ok);
+
+            Assert.True(ProtocolCodec.TryDecode(ProtocolCodec.Encode(new RoomMessage { Room = RoomSnapshot.From(room, _ => true) }), out var decoded, out _));
+
+            var stats = ((RoomMessage)decoded).Room.Board.Tiles[0].Stats;
+            Assert.Equal((8.35, 1818, 769, 0, 20.0), (stats.Nps, stats.Notes, stats.Walls, stats.Bombs, stats.Njs));
+        }
+
+        [Fact]
+        public void Unknown_or_impossible_numbers_stay_empty()
+        {
+            var stats = new MapStats(double.NaN, null, -1, 0, double.PositiveInfinity);
+            Assert.Null(stats.NotesPerSecond);
+            Assert.Null(stats.Notes);
+            Assert.Null(stats.Walls);
+            Assert.Equal(0, stats.Bombs);
+            Assert.Null(stats.NoteJumpSpeed);
+        }
+
+        [Fact]
+        public async Task A_map_list_gives_its_numbers_and_an_older_one_gives_none()
+        {
+            var with = new MapListEntry { Hash = FakeBeatSaverApi.Hash(1), Difficulties = { MapDifficulty.Hard } };
+            with.Stats[MapDifficulty.Hard] = new MapListStats { Notes = 500, Njs = 16 };
+            var maps = Enumerable.Range(2, 8).Select(i => new MapListEntry { Hash = FakeBeatSaverApi.Hash(i), Difficulties = { MapDifficulty.Hard } }).Append(with).ToList();
+
+            var result = await new MapListTileSource(maps, new Random(3)).GetTilesAsync(Request(), default);
+
+            var stats = result.Tiles.Single(t => t.MapHash == with.Hash).Info.Stats;
+            Assert.Equal((500, 16.0), (stats.Notes, stats.NoteJumpSpeed));
+            Assert.Null(stats.Bombs);
+            Assert.Equal(8, result.Tiles.Count(t => t.Info.Stats == null));
+        }
+
+        [Fact]
         public void A_long_label_is_capped()
         {
             var info = new MapInfo(null, null, null, null, null, difficultyLabel: new string('x', 300));
