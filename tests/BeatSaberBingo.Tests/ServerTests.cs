@@ -257,6 +257,33 @@ namespace BeatSaberBingo.Tests
             Assert.Equal(1, aLink.Room.Board.Tiles[7].Team);
         }
 
+        [Fact]
+        public void A_score_that_beats_nothing_still_reaches_everyone()
+        {
+            var (a, aLink) = Connect("a");
+            string code = CreateRoom(a, aLink);
+            var (b, bLink) = Connect("b");
+            _server.Receive(b, new JoinRoomMessage { Code = code });
+            _server.Receive(a, new SetTeamMessage { Team = 0 });
+            _server.Receive(b, new SetTeamMessage { Team = 1 });
+            _server.Receive(a, new StartGameMessage());
+            _server.Receive(a, new SubmitScoreMessage { Tile = 7, Score = 900 });
+            aLink.Clear();
+            bLink.Clear();
+
+            _server.Receive(b, new SubmitScoreMessage { Tile = 7, Score = 850 });
+
+            Assert.Equal(ClaimKind.None, bLink.Last<ScoreResultMessage>().Claim);
+            foreach (var link in new[] { aLink, bLink })
+            {
+                Assert.True(link.Got<RoomMessage>());
+                Assert.Empty(link.Last<RoomMessage>().Events);   // nothing for the feed
+                var tile = link.Room.Board.Tiles[7];
+                Assert.Equal((0, 900, "a"), (tile.Team.Value, tile.TopScore, tile.TopPlayerId));
+                Assert.Equal(850, tile.Scores.Single(s => s.PlayerId == "b").Score);
+            }
+        }
+
         // ---- Dropped connections ----
 
         [Fact]

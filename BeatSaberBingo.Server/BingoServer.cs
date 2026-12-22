@@ -489,7 +489,10 @@ namespace BeatSaberBingo.Server
         private void OnSubmitScore(ClientSession session, SubmitScoreMessage message)
         {
             var result = RunCommand(session, room => room.SubmitScore(session.PlayerId, message.Tile, message.Score));
-            if (result != null && result.Ok) Send(session, new ScoreResultMessage { Tile = message.Tile, Claim = result.Claim });
+            if (result == null || !result.Ok) return;
+            // A score that beat nothing has no event, but it is in the snapshot: players see their own under the top one
+            if (result.Events.Count == 0) Broadcast(session.Room, null);
+            Send(session, new ScoreResultMessage { Tile = message.Tile, Claim = result.Claim });
         }
 
         /// <summary>Runs a room command for a seated player: refuses with its error, and broadcasts its events.</summary>
