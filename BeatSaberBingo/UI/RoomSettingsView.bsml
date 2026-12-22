@@ -56,7 +56,10 @@
                     apply-on-change='true' bind-value='true' interactable='~can-edit' />
       <list-setting text='Highest Diff' value='max-difficulty' active='~is-beatsaver' options='difficulties' formatter='difficulty-format'
                     apply-on-change='true' bind-value='true' interactable='~can-edit' />
-      <list-setting text='Max NPS' value='max-nps' active='~is-beatsaver' options='nps-values' formatter='nps-format'
+      <list-setting text='Min NPS' value='min-nps' active='~is-beatsaver' options='min-nps-values' formatter='nps-format'
+                    apply-on-change='true' bind-value='true' interactable='~can-edit'
+                    hover-hint='Notes per second.' />
+      <list-setting text='Max NPS' value='max-nps' active='~is-beatsaver' options='max-nps-values' formatter='nps-format'
                     apply-on-change='true' bind-value='true' interactable='~can-edit'
                     hover-hint='Notes per second.' />
     </settings-container>

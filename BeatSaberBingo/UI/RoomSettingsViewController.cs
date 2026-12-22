@@ -30,7 +30,8 @@ namespace BeatSaberBingo.UI
         private static readonly List<object> MinLengths = new List<object> { 0, 60, 90, 120, 180, 240, 300, 360, 480, 600, 900, 1200 };
         private static readonly List<object> MaxLengths = new List<object> { 60, 90, 120, 180, 240, 300, 360, 480, 600, 900, 1200, 0 };
         private static readonly List<object> Difficulties = Enum.GetValues(typeof(MapDifficulty)).Cast<object>().ToList();
-        private static readonly List<object> NpsValues = new List<object> { 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 15.0, 20.0, 0.0 };
+        private static readonly List<object> MinNpsValues = new List<object> { 0.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 15.0 };
+        private static readonly List<object> MaxNpsValues = new List<object> { 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 15.0, 20.0, 0.0 };
 
         private BingoClient _client;
         private List<object> _playlists = new List<object>();
@@ -220,12 +221,24 @@ namespace BeatSaberBingo.UI
             }
         }
 
-        [UIValue("nps-values")] private List<object> NpsOptions => NpsValues;
+        [UIValue("min-nps-values")] private List<object> MinNpsOptions => MinNpsValues;
+        [UIValue("max-nps-values")] private List<object> MaxNpsOptions => MaxNpsValues;
+
+        [UIValue("min-nps")]
+        private object MinNps
+        {
+            get => Nearest(MinNpsValues, Filters.MinNps);
+            set
+            {
+                double nps = Convert.ToDouble(value);
+                ChangeFilters(f => { f.MinNps = nps; if (f.MaxNps > 0) f.MaxNps = Math.Max(f.MaxNps, nps); }, Math.Abs(nps - Filters.MinNps) < 0.001);
+            }
+        }
 
         [UIValue("max-nps")]
         private object MaxNps
         {
-            get => Nearest(NpsValues, Filters.MaxNps);
+            get => Nearest(MaxNpsValues, Filters.MaxNps);
             set
             {
                 double nps = Convert.ToDouble(value);
@@ -392,7 +405,7 @@ namespace BeatSaberBingo.UI
             {
                 nameof(CanEdit), nameof(IsBeatSaver), nameof(IsPlaylist), nameof(ShowPlaylistPicker), nameof(Note), nameof(PoolText),
                 nameof(TeamCount), nameof(GridSize), nameof(TimeLimit), nameof(GraceMinutes), nameof(Source), nameof(ModMaps), nameof(Curated), nameof(MinRating), nameof(Leaderboard),
-                nameof(MinLength), nameof(MaxLength), nameof(MinDifficulty), nameof(MaxDifficulty), nameof(MaxNps), nameof(Playlist),
+                nameof(MinLength), nameof(MaxLength), nameof(MinDifficulty), nameof(MaxDifficulty), nameof(MinNps), nameof(MaxNps), nameof(Playlist),
                 nameof(IsPublic), nameof(HotJoinChoice), nameof(FogOfWar), nameof(ModifierChance), nameof(MaxModifiers), nameof(ModFaster), nameof(ModSuperFast), nameof(ModSlower), nameof(ModGhost), nameof(ModArrows), nameof(ModSmall), nameof(ModPro)
             })
                 NotifyPropertyChanged(name);

@@ -200,6 +200,20 @@ namespace BeatSaberBingo.Tests
         }
 
         [Fact]
+        public async Task A_minimum_nps_leaves_out_slower_maps()
+        {
+            var api = new FakeBeatSaverApi();
+            api.Pages.Add(Enumerable.Range(1, 9).Select(i => FakeBeatSaverApi.Map(i, m => m.Versions[0].Diffs.ForEach(d => d.Nps = 9)))
+                .Prepend(FakeBeatSaverApi.Map(100, m => m.Versions[0].Diffs.ForEach(d => d.Nps = 7.9))).ToList());
+            var filters = new MapFilters(minNps: 8);
+
+            var result = await new BeatSaverTileSource(api).GetTilesAsync(Request(filters: filters), default);
+
+            Assert.True(Enumerable.Range(1, 9).Select(FakeBeatSaverApi.Hash).ToHashSet().SetEquals(result.Tiles.Select(t => t.MapHash)));
+            Assert.Contains("minNps=8", BeatSaverApi.SearchQuery(filters));
+        }
+
+        [Fact]
         public async Task Leaderboard_filters_check_where_a_map_is_ranked()
         {
             var api = new FakeBeatSaverApi();
