@@ -26,7 +26,6 @@ namespace BeatSaberBingo.UI
         private readonly List<TeamPanel> _teams = Enumerable.Range(0, RoomSettings.MaxTeams).Select(i => new TeamPanel(i)).ToList();
         private BingoClient _client;
         private string _message;
-        private const string Nobody = "Nobody";
         private bool _parsed;
 
 #pragma warning disable CS0649 // assigned by BSML
@@ -137,14 +136,14 @@ namespace BeatSaberBingo.UI
                 // and only when the host allows hot joins
                 bool canJoin = !mine && (lobby || (running && room.Settings.HotJoin == HotJoin.Yes && me != null && !me.Team.HasValue));
                 _teams[i].SetWidth(teams);
-                _teams[i].Set(i < teams, members.Select(NameText).ToList(), canJoin, mine);
+                _teams[i].Set(i < teams, members.Select(NameList.NameText).ToList(), canJoin, mine);
             }
 
             LayoutRebuilder.MarkLayoutForRebuild(_teamsRow);
 
-            var spectators = room.Players.Where(p => !p.Team.HasValue).Select(NameText).ToList();
+            var spectators = room.Players.Where(p => !p.Team.HasValue).Select(NameList.NameText).ToList();
             _spectatorsTitle.text = $"Spectators ({spectators.Count})";
-            _spectators.text = spectators.Count == 0 ? Nobody : string.Join(", ", spectators);
+            _spectators.text = spectators.Count == 0 ? NameList.Nobody : string.Join(", ", spectators);
             _spectators.color = spectators.Count == 0 ? UiLayout.Muted : Color.white;
             _spectate.interactable = lobby && me?.Team != null;
 
@@ -184,29 +183,19 @@ namespace BeatSaberBingo.UI
             }
         }
 
-        private static string NameText(PlayerDto p) => p.Connected ? p.Name : $"{p.Name} (away)";
-
         /// <summary>
-        /// One team's panel, built by macro.for-each: the team and its size, its Join button and a scrolling list of names. It is the
-        /// list's data source itself, because BSML's own turns word wrapping back on whenever it builds a cell.
+        /// One team's panel, built by macro.for-each: the team and its size, its Join button and a scrolling list of names.
         /// </summary>
-        private sealed class TeamPanel : TableView.IDataSource
+        private sealed class TeamPanel
         {
-            /// <summary>Match the list's visible-cells and cell-size in LobbyView.bsml.</summary>
+            /// <summary>Matches the list's visible-cells in LobbyView.bsml.</summary>
             private const int VisibleNames = 5;
-            private const float RowHeight = 5.5f;
-            private const float NameSize = 3.6f;
-            /// <summary>BSML puts the scroll bar's 8-wide strip outside the list, over the next column; this moves it in.</summary>
-            private const float ScrollBarShift = 5.5f;
-            /// <summary>Space the names leave for the scroll bar while it shows.</summary>
-            private const float ScrollBarRoom = 4f;
 
             /// <summary>The team panels share this width, with a gap between them (LobbyView.bsml).</summary>
             private const float TotalWidth = 112f, Gap = 2f;
 
             private readonly int _team;
-            private List<string> _names = new List<string>();
-            private GameObject _scrollBar;
+            private NameList _names;
 
 #pragma warning disable CS0649 // assigned by BSML
             [UIComponent("panel")] private RectTransform _panel;
@@ -224,15 +213,7 @@ namespace BeatSaberBingo.UI
             public void PostParse()
             {
                 _name.color = TeamStyle.Color(_team);
-
-                var table = _members.TableView;
-                table.selectionType = TableViewSelectionType.None;
-                var strip = (RectTransform)table._scrollView._verticalScrollIndicator.transform.parent;
-                strip.offsetMin -= new Vector2(ScrollBarShift, 0f);
-                strip.offsetMax -= new Vector2(ScrollBarShift, 0f);
-                _scrollBar = strip.gameObject;
-                _scrollBar.SetActive(false);
-                table.SetDataSource(this, true);
+                _names = new NameList(_members, VisibleNames);
             }
 
             /// <summary>Fits the panel to the number of teams. With four, "Yellow (12)" and Join need smaller sizes.</summary>
@@ -255,44 +236,7 @@ namespace BeatSaberBingo.UI
                 _name.text = $"{TeamStyle.Name(_team)} ({names.Count})";
                 _join.interactable = canJoin;
                 _join.SetButtonText(mine ? "Joined" : "Join");
-
-                // Snapshots come after every change in the room: leave the list alone unless its names changed
-                if (names.SequenceEqual(_names)) return;
-                _names = names;
-                _scrollBar.SetActive(Scrolls);
-                _members.TableView.ReloadDataKeepingPosition();
-            }
-
-            private bool Scrolls => _names.Count > VisibleNames;
-
-            public float CellSize(int idx) => RowHeight;
-
-            /// <summary>An empty team still has one row, saying so.</summary>
-            public int NumberOfCells() => Math.Max(1, _names.Count);
-
-            public TableCell CellForIdx(TableView tableView, int idx)
-            {
-                var cell = _members.GetSimpleTextTableCell();
-                cell.gameObject.SetActive(true);   // TextMeshPro resets the alignment when it first wakes, so wake it before styling
-                var text = cell._text;
-                // Names are shown as typed, never as markup. Our own gray is markup, since the cell may set its label's color.
-                text.richText = _names.Count == 0;
-                text.enableWordWrapping = false;
-                text.overflowMode = TextOverflowModes.Ellipsis;
-                text.alignment = TextAlignmentOptions.Left;
-                text.fontStyle = FontStyles.Normal;   // the game's cell is italic
-                text.enableAutoSizing = false;
-                text.fontSize = NameSize;
-                text.margin = new Vector4(0f, 0f, Scrolls ? ScrollBarRoom : 0f, 0f);
-                // Names aren't clickable, so they shouldn't light up under the pointer; the list itself still scrolls
-                foreach (var graphic in cell.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
-                // Fill the cell, so names start right under the team's name
-                var rect = text.rectTransform;
-                rect.anchorMin = Vector2.zero;
-                rect.anchorMax = Vector2.one;
-                rect.offsetMin = rect.offsetMax = Vector2.zero;
-                cell.text = _names.Count == 0 ? $"<color=#9fb3c8>{Nobody}</color>" : _names[idx];
-                return cell;
+                _names.Set(names);
             }
         }
     }

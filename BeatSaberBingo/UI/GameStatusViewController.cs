@@ -8,6 +8,7 @@ using BeatSaberBingo.Gameplay;
 using BeatSaberBingo.Networking;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
 using BeatSaberMarkupLanguage.Parser;
 using BeatSaberMarkupLanguage.ViewControllers;
 using TMPro;
@@ -18,7 +19,7 @@ namespace BeatSaberBingo.UI
 {
     /// <summary>
     /// Right of the board: the game at a glance (who's winning, time left, tiles per team, and after the game the top
-    /// tile holders), where the host ends the game and anyone leaves, and beside it the events
+    /// tile holders), where a click on a team lists its players, the host ends the game and anyone leaves, and beside it the events
     /// (<see cref="EventsPanel"/>). One view for both, since a screen holds one view controller.
     /// </summary>
     [ViewDefinition("BeatSaberBingo.UI.GameStatusView.bsml")]
@@ -36,12 +37,20 @@ namespace BeatSaberBingo.UI
         private BingoClient _client;
         private float _nextClockUpdate;
         private bool _parsed;
+        /// <summary>Matches the list's visible-cells in GameStatusView.bsml.</summary>
+        private const int VisibleNames = 8;
+        /// <summary>The team whose players the pop-up lists.</summary>
+        private int _listedTeam;
+        private NameList _teamNames;
 
 #pragma warning disable CS0649 // assigned by BSML
         [UIParams] private BSMLParserParams _params;
         [UIComponent("end-modal")] private HMUI.ModalView _endModal;
         [UIComponent("code-modal")] private HMUI.ModalView _codeModal;
         [UIComponent("code")] private TextMeshProUGUI _code;
+        [UIComponent("team-modal")] private HMUI.ModalView _teamModal;
+        [UIComponent("team-title")] private TextMeshProUGUI _teamTitle;
+        [UIComponent("team-members")] private CustomListTableData _teamMembers;
         [UIComponent("headline")] private TextMeshProUGUI _headline;
         [UIComponent("clock-row")] private RectTransform _clockRow;
         [UIComponent("clock")] private TextMeshProUGUI _clock;
@@ -58,7 +67,11 @@ namespace BeatSaberBingo.UI
         {
             _client = client;
             Events = new EventsPanel(client);
-            foreach (var row in _rows) row.JoinClicked = team => _client.SetTeam(team);
+            foreach (var row in _rows)
+            {
+                row.JoinClicked = team => _client.SetTeam(team);
+                row.NameClicked = ShowTeam;
+            }
         }
 
         protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
@@ -66,6 +79,7 @@ namespace BeatSaberBingo.UI
             base.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
             UiLayout.CloseModal(_endModal);
             UiLayout.CloseModal(_codeModal);
+            UiLayout.CloseModal(_teamModal);
         }
 
         protected override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling)
@@ -73,6 +87,7 @@ namespace BeatSaberBingo.UI
             base.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
             UiLayout.CloseModal(_endModal);   // the screen can change while it is still closing
             UiLayout.CloseModal(_codeModal);
+            UiLayout.CloseModal(_teamModal);
         }
 
         [UIAction("#post-parse")]
@@ -94,6 +109,25 @@ namespace BeatSaberBingo.UI
             if (room == null) return;
             _code.text = room.Code;
             _params.EmitEvent("show-code");
+        }
+
+        private void ShowTeam(int team)
+        {
+            if (_client.Room == null) return;
+            _listedTeam = team;
+            _params.EmitEvent("show-team");
+            RefreshTeam(fresh: true);
+        }
+
+        /// <summary>The pop-up's title and names. It follows the room while it is open.</summary>
+        private void RefreshTeam(bool fresh)
+        {
+            var names = _client.Room.Players.Where(p => p.Team == _listedTeam).Select(NameList.NameText).ToList();
+            _teamTitle.text = $"{TeamStyle.Name(_listedTeam)} ({names.Count})";
+            _teamTitle.color = TeamStyle.Color(_listedTeam);
+            // Set up on the first showing, since a list needs its size
+            if (_teamNames == null) _teamNames = new NameList(_teamMembers, VisibleNames);
+            _teamNames.Set(names, fresh);
         }
 
         [UIAction("end")]
@@ -134,6 +168,7 @@ namespace BeatSaberBingo.UI
             _resultsText.text = ended ? Results(room) : "";
             _end.gameObject.SetActive(_client.IsHost);
             _end.SetButtonText(running ? "End Game" : "Back to Lobby");
+            if (_teamModal.isShown) RefreshTeam(fresh: false);
             UpdateClock();
         }
 
@@ -205,7 +240,7 @@ namespace BeatSaberBingo.UI
 
 #pragma warning disable CS0649 // assigned by BSML
             [UIComponent("row")] private RectTransform _row;
-            [UIComponent("name")] private TextMeshProUGUI _name;
+            [UIComponent("name")] private ClickableText _name;
             [UIComponent("count")] private TextMeshProUGUI _count;
             [UIComponent("join")] private Button _join;
 #pragma warning restore CS0649
@@ -213,13 +248,16 @@ namespace BeatSaberBingo.UI
             public TeamRow(int team) { _team = team; }
 
             public Action<int> JoinClicked;
+            public Action<int> NameClicked;
 
             [UIAction("join")] private void Join() => JoinClicked?.Invoke(_team);
+            [UIAction("players")] private void Players() => NameClicked?.Invoke(_team);
 
             public void PostParse()
             {
                 _name.text = TeamStyle.Name(_team);
-                _name.color = TeamStyle.Color(_team);
+                _name.DefaultColor = TeamStyle.Color(_team);
+                _name.HighlightColor = Color.Lerp(_name.DefaultColor, Color.white, 0.6f);
             }
 
             public void SetHeight(float height)

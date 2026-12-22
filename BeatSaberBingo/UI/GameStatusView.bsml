@@ -35,7 +35,7 @@
             <!-- The count takes Join's place while Join is hidden, which leaves room for "(you)" -->
             <horizontal id='row' pref-width='42' pref-height='6' spacing='1' child-expand-width='false' child-align='MiddleLeft'>
               <horizontal pref-width='14' pref-height='6' flexible-width='0'>
-                <text id='name' text='' font-size='3.8' align='Left' word-wrapping='false' overflow-mode='Overflow' />
+                <clickable-text id='name' text='' on-click='players' font-size='3.8' align='Left' word-wrapping='false' overflow-mode='Overflow' />
               </horizontal>
               <horizontal pref-width='14' pref-height='6' flexible-width='1'>
                 <text id='count' text='' font-size='3.4' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
@@ -88,6 +88,21 @@
       </horizontal>
       <horizontal pref-width='42' pref-height='9' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
         <button text='Close' click-event='hide-code' pref-width='24' pref-height='8' />
+      </horizontal>
+    </vertical>
+  </modal>
+
+  <!-- A team's players, from a click on its name. The names scroll past 8; NameList sets up the cells and the scroll bar. -->
+  <modal id='team-modal' show-event='show-team' hide-event='hide-team' click-off-closes='true' move-to-center='true' size-delta-x='60' size-delta-y='70'>
+    <vertical pref-width='56' child-expand-height='false' child-align='MiddleCenter' pad='3' spacing='1'>
+      <horizontal pref-width='50' pref-height='7.5'>
+        <text id='team-title' text='' font-size='5' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+      </horizontal>
+      <horizontal pref-width='50' pref-height='44' flexible-height='0'>
+        <list id='team-members' list-style='Simple' visible-cells='8' cell-size='5.5' list-width='50' show-scrollbar='true' />
+      </horizontal>
+      <horizontal pref-width='50' pref-height='9' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+        <button text='Close' click-event='hide-team' pref-width='24' pref-height='8' />
       </horizontal>
     </vertical>
   </modal>
