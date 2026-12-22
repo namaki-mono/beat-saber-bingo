@@ -3,7 +3,7 @@
   "id": "BeatSaberBingo",
   "name": "Beat Saber Bingo",
   "author": "namaki",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Team bingo on a grid of maps: claim a tile by setting its top score, and complete a line to win.",
   "gameVersion": "1.40.8",
   "dependsOn": {

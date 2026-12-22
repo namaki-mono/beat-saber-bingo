@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>BeatSaberBingo.Server</RootNamespace>
-    <Version>0.0.2</Version>
+    <Version>0.0.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\BeatSaberBingo.Core\BeatSaberBingo.Core.csproj" />
