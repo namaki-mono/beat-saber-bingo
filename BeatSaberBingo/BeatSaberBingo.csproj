@@ -7,7 +7,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>BeatSaberBingo</RootNamespace>
     <AssemblyName>BeatSaberBingo</AssemblyName>
-    <Version>0.0.3</Version>
+    <Version>0.0.4</Version>
     <Copyright>Copyright © namaki 2026</Copyright>
     <DebugType>portable</DebugType>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>

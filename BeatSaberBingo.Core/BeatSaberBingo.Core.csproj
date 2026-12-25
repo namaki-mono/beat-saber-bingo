@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>BeatSaberBingo.Core</RootNamespace>
     <AssemblyName>BeatSaberBingo.Core</AssemblyName>
-    <Version>0.0.3</Version>
+    <Version>0.0.4</Version>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="BeatSaberBingo.Tests" />
