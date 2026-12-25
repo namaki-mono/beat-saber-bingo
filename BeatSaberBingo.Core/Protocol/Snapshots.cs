@@ -137,7 +137,8 @@ namespace BeatSaberBingo.Core.Protocol
         public string TopPlayerId;
         /// <summary>The scorer's name when they scored; kept after they leave, for results. Cleaned by the server.</summary>
         public string TopPlayerName;
-        /// <summary>Each player's best accepted score on this tile, including ones that didn't take it. Optional.</summary>
+        /// <summary>Each player's best accepted score on this tile, including ones that didn't take it; only those this
+        /// client may know. Optional.</summary>
         public List<PlayerScoreDto> Scores;
     }
 
@@ -159,6 +160,9 @@ namespace BeatSaberBingo.Core.Protocol
     public sealed class PlayerScoreDto
     {
         public string PlayerId;
+        /// <summary>The player's name and team when they scored; kept after they leave. Missing from an older server.</summary>
+        public string Name;
+        public int? Team;
         public int Score;
     }
 
@@ -207,11 +211,11 @@ namespace BeatSaberBingo.Core.Protocol
 
         /// <summary>
         /// The room as clients see it. <paramref name="isConnected"/> and <paramref name="preparing"/> come from the
-        /// server, which knows about connections and map picking. <paramref name="seesPlaying"/> says whose current tile this
-        /// snapshot may carry; everyone's without it.
+        /// server, which knows about connections and map picking. <paramref name="viewer"/> is who it is for: what the
+        /// fog of war hides from them is left out. Everything without one.
         /// </summary>
         public static RoomSnapshot From(Room room, Func<string, bool> isConnected, bool preparing = false,
-            Func<RoomPlayer, bool> seesPlaying = null) => new RoomSnapshot
+            RoomViewer? viewer = null) => new RoomSnapshot
         {
             Code = room.Code,
             Phase = room.Phase,
@@ -223,7 +227,7 @@ namespace BeatSaberBingo.Core.Protocol
             Players = room.Players.Select(p => new PlayerDto
             {
                 Id = p.Id, Name = p.Name, Team = p.Team, Connected = isConnected(p.Id),
-                Playing = seesPlaying == null || seesPlaying(p) ? p.PlayingTile : null
+                Playing = room.CanSee(viewer ?? RoomViewer.Everything, p.Team) ? p.PlayingTile : null
             }).ToList(),
             Board = room.Board == null ? null : new BoardDto
             {
@@ -249,8 +253,7 @@ namespace BeatSaberBingo.Core.Protocol
                     TopScore = t.TopScore,
                     TopPlayerId = t.TopPlayerId,
                     TopPlayerName = t.TopPlayerName,
-                    Scores = t.BestScores.Count == 0 ? null
-                        : t.BestScores.Select(s => new PlayerScoreDto { PlayerId = s.Key, Score = s.Value }).ToList()
+                    Scores = ScoresFor(room, t, viewer ?? RoomViewer.Everything)
                 }).ToList()
             },
             StartedAt = room.StartedAt,
@@ -264,6 +267,14 @@ namespace BeatSaberBingo.Core.Protocol
                 TileCounts = room.Result.TileCounts.ToList()
             }
         };
+
+        /// <summary>The scores on a tile the viewer may know, or null for none.</summary>
+        private static List<PlayerScoreDto> ScoresFor(Room room, Tile tile, RoomViewer viewer)
+        {
+            var scores = tile.BestScores.Values.Where(s => room.CanSee(viewer, s.Team))
+                .Select(s => new PlayerScoreDto { PlayerId = s.PlayerId, Name = s.Name, Team = s.Team, Score = s.Score }).ToList();
+            return scores.Count == 0 ? null : scores;
+        }
     }
 
     public enum EventKind

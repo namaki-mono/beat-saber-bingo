@@ -291,11 +291,13 @@ namespace BeatSaberBingo.Core.Rooms
         }
 
         /// <summary>
-        /// Whether someone on this team (null for a spectator) may know what a player is playing. With <see cref="RoomSettings.FogOfWar"/>
-        /// teams only see their own; spectators always see everyone.
+        /// Whether a viewer may know what a team's players are playing and what they scored. Who holds a tile, and with
+        /// which score, is never hidden.
         /// </summary>
-        public bool CanSeePlaying(int? viewerTeam, RoomPlayer player) =>
-            !Settings.FogOfWar || !viewerTeam.HasValue || viewerTeam == player.Team;
+        public bool CanSee(RoomViewer viewer, int? team) => !Fogged || viewer.SeesAll || (viewer.Team.HasValue && viewer.Team == team);
+
+        /// <summary>Whether <see cref="RoomSettings.FogOfWar"/> hides anything now. It lifts when the game ends, so everyone can compare scores.</summary>
+        public bool Fogged => Settings.FogOfWar && Phase == RoomPhase.Running;
 
         private void StopPlaying()
         {

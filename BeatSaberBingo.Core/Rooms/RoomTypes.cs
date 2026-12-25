@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BeatSaberBingo.Core.Rules;
@@ -56,8 +57,33 @@ namespace BeatSaberBingo.Core.Rooms
         public string Name { get; }
         /// <summary>The team index, or null for a spectator.</summary>
         public int? Team { get; internal set; }
-        /// <summary>The tile the player is playing right now, or null. Who may know is up to <see cref="Room.CanSeePlaying"/>.</summary>
+        /// <summary>The tile the player is playing right now, or null. Who may know is up to <see cref="Room.CanSee"/>.</summary>
         public int? PlayingTile { get; internal set; }
+    }
+
+    /// <summary>Who a room's snapshot is for, which decides what <see cref="RoomSettings.FogOfWar"/> leaves out of it.</summary>
+    public readonly struct RoomViewer : IEquatable<RoomViewer>
+    {
+        private RoomViewer(int? team, bool seesAll)
+        {
+            Team = team;
+            SeesAll = seesAll;
+        }
+
+        /// <summary>The team whose players the viewer may always see; null for none.</summary>
+        public int? Team { get; }
+        public bool SeesAll { get; }
+
+        /// <summary>A spectator: nothing is hidden from them.</summary>
+        public static RoomViewer Everything => new RoomViewer(null, true);
+        /// <summary>Someone outside the game, who only sees what every team may see.</summary>
+        public static RoomViewer Outsider => default;
+        /// <summary>A player in the room, by their team; null for a spectator.</summary>
+        public static RoomViewer Player(int? team) => team.HasValue ? new RoomViewer(team, false) : Everything;
+
+        public bool Equals(RoomViewer other) => Team == other.Team && SeesAll == other.SeesAll;
+        public override bool Equals(object obj) => obj is RoomViewer other && Equals(other);
+        public override int GetHashCode() => SeesAll ? -1 : Team ?? -2;
     }
 
     public enum GameEndReason

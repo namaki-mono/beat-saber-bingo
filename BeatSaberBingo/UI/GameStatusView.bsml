@@ -32,7 +32,7 @@
             <text id='clock' text='' font-size='3.4' font-color='#9fb3c8' align='Center' word-wrapping='false' overflow-mode='Ellipsis' />
           </horizontal>
           <macro.for-each hosts='team-rows'>
-            <!-- The count takes Join's place while Join is hidden, which leaves room for "(you)" -->
+            <!-- The count takes Join's place while Join is hidden -->
             <horizontal id='row' pref-width='42' pref-height='6' spacing='1' child-expand-width='false' child-align='MiddleLeft'>
               <horizontal pref-width='14' pref-height='6' flexible-width='0'>
                 <clickable-text id='name' text='' on-click='players' font-size='3.8' align='Left' word-wrapping='false' overflow-mode='Overflow' />

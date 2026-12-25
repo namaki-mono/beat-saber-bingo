@@ -32,7 +32,7 @@
        Bound to the board's TileDetailPanel. Rows are at least 1.45x their font size: with Ellipsis, TextMeshPro hides
        a line that doesn't fit the height. -->
   <modal id='tile-modal' show-event='show-tile' hide-event='hide-tile' click-off-closes='true' move-to-center='true'
-         size-delta-x='100' size-delta-y='63'>
+         size-delta-x='100' size-delta-y='72'>
     <macro.as-host host='detail'>
       <vertical pref-width='96' child-expand-height='false' child-align='UpperCenter' pad='3' spacing='1'>
         <!-- Cover, then the map at a glance like the game's song list: title and length, artist [mapper] and BPM,
@@ -97,22 +97,9 @@
             </horizontal>
           </horizontal>
         </horizontal>
-        <!-- Who holds the tile, then the player's own best when it isn't the top. Same columns, so they line up. -->
-        <horizontal pref-width='90' pref-height='6' child-expand-width='false' bg='round-rect-panel' bg-color='#00000066'>
-          <horizontal pref-width='68' pref-height='6' flexible-width='0' pad-left='2'>
-            <text id='top-name' text='' font-size='3.8' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
-          </horizontal>
-          <horizontal pref-width='22' pref-height='6' flexible-width='0' pad-right='2'>
-            <text id='top-score' text='' font-size='3.8' align='Right' word-wrapping='false' overflow-mode='Overflow' />
-          </horizontal>
-        </horizontal>
-        <horizontal pref-width='90' pref-height='6' child-expand-width='false'>
-          <horizontal pref-width='68' pref-height='6' flexible-width='0' pad-left='2'>
-            <text id='own-name' text='' font-size='3.8' align='Left' word-wrapping='false' overflow-mode='Ellipsis' />
-          </horizontal>
-          <horizontal pref-width='22' pref-height='6' flexible-width='0' pad-right='2'>
-            <text id='own-score' text='' font-size='3.8' align='Right' word-wrapping='false' overflow-mode='Overflow' />
-          </horizontal>
+        <!-- Every score the player may see, best first; the holder leads -->
+        <horizontal pref-width='90' pref-height='22' flexible-height='0' bg='round-rect-panel' bg-color='#00000066'>
+          <list id='scores' list-style='Simple' visible-cells='4' cell-size='5.5' list-width='90' show-scrollbar='true' />
         </horizontal>
         <!-- Who is playing the tile right now; empty when nobody is -->
         <horizontal pref-width='90' pref-height='5.5' flexible-height='0'>

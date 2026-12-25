@@ -126,13 +126,16 @@ namespace BeatSaberBingo.UI
             string row = Row(player, length, host, me);
             while (length > ShortestName && !UiLayout.Fits(text, row, RowWidth)) row = Row(player, --length, host, me);
             cell.text = row;
+            RowHighlight.Set(text.transform.parent, me, player.Team);
             return cell;
         }
 
+        /// <summary>The player's own row has no colors in its text: they get lost on the panel behind it.</summary>
         private static string Row(PlayerDto p, int nameLength, bool host, bool me)
         {
+            if (me) return $"{UiLayout.Cut(p.Name, nameLength)}{(host ? " host" : "")}  ·  {(p.Team.HasValue ? TeamStyle.Name(p.Team.Value) : "Spectator")}";
             string team = p.Team.HasValue ? TeamStyle.Label(p.Team.Value) : "<color=#9fb3c8>Spectator</color>";
-            string tags = (host ? " <color=#ffd23f>host</color>" : "") + (me ? " (you)" : "") + (p.Connected ? "" : " <color=#9fb3c8>away</color>");
+            string tags = (host ? " <color=#ffd23f>host</color>" : "") + (p.Connected ? "" : " <color=#9fb3c8>away</color>");
             return $"{UiLayout.Cut(p.Name, nameLength)}{tags}  ·  {team}";
         }
     }

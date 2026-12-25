@@ -560,32 +560,28 @@ namespace BeatSaberBingo.Server
         }
 
         /// <summary>
-        /// The room's snapshot and what happened, to everyone connected in it. Everyone gets the same frame, except while
-        /// a game with fog of war has someone playing: then each team gets its own, so what a team may not know never leaves
-        /// the server.
+        /// The room's snapshot and what happened, to everyone connected in it. Everyone gets the same frame, except in a
+        /// running game with fog of war: then each team gets its own, so what a team may not know never leaves the server.
         /// </summary>
         private void Broadcast(RoomHost host, IReadOnlyList<RoomEvent> events, EventDto extra = null)
         {
             var room = host.Room;
-            string Frame(int? viewerTeam)
+            string Frame(RoomViewer viewer)
             {
                 var message = new RoomMessage
                 {
-                    Room = RoomSnapshot.From(room, id => host.Seats.TryGetValue(id, out var s) && s.Session != null, host.Preparing,
-                        player => room.CanSeePlaying(viewerTeam, player))
+                    Room = RoomSnapshot.From(room, id => host.Seats.TryGetValue(id, out var s) && s.Session != null, host.Preparing, viewer)
                 };
                 if (events != null) message.Events.AddRange(events.Select(EventDto.From));
                 if (extra != null) message.Events.Add(extra);
                 return ProtocolCodec.Encode(message);
             }
 
-            bool perTeam = room.Settings.FogOfWar && room.Players.Any(p => p.PlayingTile.HasValue);
-            var frames = new Dictionary<int, string>();
+            var frames = new Dictionary<RoomViewer, string>();
             foreach (var seat in host.Seats.Values.Where(s => s.Session != null))
             {
-                int? team = perTeam ? room.FindPlayer(seat.PlayerId)?.Team : null;
-                int key = team ?? -1;   // spectators, or everyone
-                if (!frames.TryGetValue(key, out string frame)) frames[key] = frame = Frame(team);
+                var viewer = room.Fogged ? RoomViewer.Player(room.FindPlayer(seat.PlayerId)?.Team) : RoomViewer.Everything;
+                if (!frames.TryGetValue(viewer, out string frame)) frames[viewer] = frame = Frame(viewer);
                 seat.Session.Link.Send(frame);
             }
         }

@@ -9,6 +9,7 @@ using BeatSaberBingo.Gameplay;
 using BeatSaberBingo.Networking;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
 using HMUI;
 using TMPro;
 using UnityEngine.UI;
@@ -25,6 +26,9 @@ namespace BeatSaberBingo.UI
         private readonly CoverCache _covers;
         private readonly MapDownloader _downloader;
         private int _tile = -1;
+        private ScoreList _scores;
+        /// <summary>True from choosing a tile until its scores are on screen.</summary>
+        private bool _newTile;
         private bool _parsed;
         private HoverHint _playHint;
 
@@ -40,10 +44,7 @@ namespace BeatSaberBingo.UI
         [UIComponent("walls")] private TextMeshProUGUI _walls;
         [UIComponent("bombs")] private TextMeshProUGUI _bombs;
         [UIComponent("njs")] private TextMeshProUGUI _njs;
-        [UIComponent("top-name")] private TextMeshProUGUI _topName;
-        [UIComponent("top-score")] private TextMeshProUGUI _topScore;
-        [UIComponent("own-name")] private TextMeshProUGUI _ownName;
-        [UIComponent("own-score")] private TextMeshProUGUI _ownScore;
+        [UIComponent("scores")] private CustomListTableData _scoreTable;
         [UIComponent("playing")] private TextMeshProUGUI _playing;
         [UIComponent("play")] private Button _play;
 #pragma warning restore CS0649
@@ -69,9 +70,6 @@ namespace BeatSaberBingo.UI
         public void PostParse()
         {
             if (_parsed) return;
-            // Player names come from outside the mod: show them as typed. Map names share a line with our own colors,
-            // so those texts keep rich text and wrap the outside parts in <noparse> (Plain).
-            _topName.richText = _ownName.richText = false;
             _playHint = _play.GetComponent<HoverHint>();
             // A modifier plus the mods a map needs can outgrow the line (seen in game): shrink rather than cut
             _difficulty.enableAutoSizing = true;
@@ -112,6 +110,7 @@ namespace BeatSaberBingo.UI
         public void Show(int tile)
         {
             _tile = tile;
+            _newTile = true;
             Refresh();
         }
 
@@ -164,25 +163,14 @@ namespace BeatSaberBingo.UI
             _bombs.text = Number(tile.Stats?.Bombs, "0");
             _njs.text = Number(tile.Stats?.Njs, "0.0#");
 
-            // The holder, then the player's own best when someone else holds the top score. Names in team colors.
-            if (tile.Team.HasValue)
-            {
-                _topName.text = tile.TopPlayerName ?? room.Players.FirstOrDefault(p => p.Id == tile.TopPlayerId)?.Name ?? "Someone";
-                _topName.color = TeamStyle.Color(tile.Team.Value);
-                _topScore.text = ScoreFormat.Percent(tile.TopScore, tile.MaxScore);
-            }
-            else
-            {
-                _topName.text = "Unclaimed";
-                _topName.color = UiLayout.Muted;
-                _topScore.text = "";
-            }
             var me = _client.Me;
-            var mine = me == null ? null : tile.Scores?.FirstOrDefault(s => s.PlayerId == me.Id);
-            bool showMine = mine != null && me.Id != tile.TopPlayerId;
-            _ownName.text = showMine ? me.Name : "";
-            _ownName.color = me?.Team != null ? TeamStyle.Color(me.Team.Value) : UiLayout.Muted;
-            _ownScore.text = showMine ? ScoreFormat.Percent(mine.Score, tile.MaxScore) : "";
+            // Set up once the pop-up shows, since a list needs its size
+            if (_scoreTable.gameObject.activeInHierarchy)
+            {
+                if (_scores == null) _scores = new ScoreList(_scoreTable, VisibleScores);
+                _scores.Set(room, tile, me?.Id, _newTile);
+                _newTile = false;
+            }
 
             _playing.text = PlayingLine(room, me?.Id);
 
@@ -195,6 +183,8 @@ namespace BeatSaberBingo.UI
             _play.interactable = CanPress(room, level, tile, downloading.HasValue);
         }
 
+        /// <summary>The score list's visible-cells in BoardView.bsml.</summary>
+        private const int VisibleScores = 4;
         /// <summary>The playing line's width in BoardView.bsml, and the longest name on it.</summary>
         private const float PlayingWidth = 86f;
         private const int LongestPlayingName = 20;
@@ -260,6 +250,7 @@ namespace BeatSaberBingo.UI
         }
 
         /// <summary>Outside text for a rich-text line: shown as typed, whatever tags it holds.</summary>
+        /// <remarks>Names from outside the mod share lines with our own colors, so those lines keep rich text on.</remarks>
         public static string Plain(string text) =>
             string.IsNullOrEmpty(text) ? "" : "<noparse>" + text.Replace("</noparse>", "") + "</noparse>";
 

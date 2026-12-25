@@ -81,12 +81,13 @@ namespace BeatSaberBingo.Tests
     public class PlayingServerTests
     {
         private readonly BingoServer _server;
+        private readonly FakeClock _clock = new FakeClock();
         private readonly Dictionary<string, (ClientSession Session, FakeLink Link)> _players = new Dictionary<string, (ClientSession, FakeLink)>();
 
         public PlayingServerTests()
         {
             var options = Options.Create(new BingoServerOptions());
-            _server = new BingoServer(new FakeClock(), options, new AddressLimits(options), new PlaceholderTileSource());
+            _server = new BingoServer(_clock, options, new AddressLimits(options), new PlaceholderTileSource());
         }
 
         private FakeLink Connect(string id, string token = null)
@@ -148,6 +149,52 @@ namespace BeatSaberBingo.Tests
             Assert.Null(Seen("blue", "red2"));
             Assert.Null(Seen("red1", "blue"));
             Assert.Equal(1, _players["red1"].Link.Room.Board.Tiles[8].Team);
+        }
+
+        /// <summary>Whose scores on a tile a player's latest snapshot carries.</summary>
+        private string SeenScores(string viewer, int tile) => string.Join(",",
+            (_players[viewer].Link.Room.Board.Tiles[tile].Scores ?? new List<PlayerScoreDto>()).Select(s => $"{s.PlayerId}:{s.Team}:{s.Score}").OrderBy(s => s));
+
+        [Fact]
+        public void Without_fog_everyone_sees_every_score()
+        {
+            Game(fogOfWar: false);
+            Send("blue", new SubmitScoreMessage { Tile = 3, Score = 500 });
+            Send("red2", new SubmitScoreMessage { Tile = 3, Score = 400 });
+            foreach (var viewer in _players.Keys) Assert.Equal("blue:1:500,red2:0:400", SeenScores(viewer, 3));
+        }
+
+        [Fact]
+        public void Fog_of_war_hides_other_teams_scores_until_the_game_ends()
+        {
+            Game(fogOfWar: true);
+            // Nobody is playing: the scores alone must be enough to split the frames
+            Send("blue", new SubmitScoreMessage { Tile = 3, Score = 500 });
+            Send("red2", new SubmitScoreMessage { Tile = 3, Score = 400 });
+            Assert.Equal("red2:0:400", SeenScores("red1", 3));
+            Assert.Equal("blue:1:500", SeenScores("blue", 3));
+            Assert.Equal("blue:1:500,red2:0:400", SeenScores("watcher", 3));
+
+            // The holder is public: it is what everyone has to beat
+            var tile = _players["red1"].Link.Room.Board.Tiles[3];
+            Assert.Equal((1, 500, "blue"), (tile.Team, tile.TopScore, tile.TopPlayerName));
+
+            // Red fills the first row once grace is over
+            _clock.Advance(TimeSpan.FromMinutes(6));
+            for (int i = 0; i < 5; i++) Send("red1", new SubmitScoreMessage { Tile = i, Score = 600 });
+            Assert.Equal(RoomPhase.Ended, _players["blue"].Link.Room.Phase);
+            foreach (var viewer in _players.Keys) Assert.Equal("blue:1:500,red1:0:600,red2:0:400", SeenScores(viewer, 3));
+        }
+
+        [Fact]
+        public void A_score_keeps_its_name_and_team_after_the_player_leaves()
+        {
+            Game(fogOfWar: true);
+            Send("red2", new SubmitScoreMessage { Tile = 3, Score = 400 });
+            Send("red2", new LeaveRoomMessage());
+            var score = Assert.Single(_players["red1"].Link.Room.Board.Tiles[3].Scores);
+            Assert.Equal(("red2", 0, 400), (score.Name, score.Team, score.Score));
+            Assert.Null(_players["blue"].Link.Room.Board.Tiles[3].Scores);
         }
 
         [Fact]

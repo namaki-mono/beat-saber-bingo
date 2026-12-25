@@ -134,8 +134,8 @@ namespace BeatSaberBingo.Tests
             board.Apply(0, 1, "b", 200);   // lower: b's best stays
             board.Apply(0, 0, "a", 400);   // lower: a's best stays
 
-            Assert.Equal(500, board.Tiles[0].BestScores["a"]);
-            Assert.Equal(300, board.Tiles[0].BestScores["b"]);
+            Assert.Equal(500, board.Tiles[0].BestScores["a"].Score);
+            Assert.Equal(300, board.Tiles[0].BestScores["b"].Score);
             Assert.Empty(board.Tiles[1].BestScores);
         }
     }

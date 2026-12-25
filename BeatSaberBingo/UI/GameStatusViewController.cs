@@ -269,7 +269,10 @@ namespace BeatSaberBingo.UI
             {
                 if (_row == null) return;
                 _row.gameObject.SetActive(visible);
-                _count.text = mine ? $"{count}  (you)" : count;
+                _count.text = count;
+                RowHighlight.Set(_row, mine, _team, -1f, -1f);
+                _name.DefaultColor = mine ? Color.white : TeamStyle.Color(_team);
+                _name.color = _name.DefaultColor;   // the default alone waits for the next hover
                 _join.gameObject.SetActive(canJoin);
             }
         }

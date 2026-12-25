@@ -31,6 +31,23 @@ namespace BeatSaberBingo.Core.Rules
         public int? PreviousTeam { get; }
     }
 
+    /// <summary>A player's best accepted score on a tile, with the name and team they had, so it still reads after they leave.</summary>
+    public sealed class PlayerScore
+    {
+        internal PlayerScore(string playerId, string name, int team, int score)
+        {
+            PlayerId = playerId;
+            Name = name;
+            Team = team;
+            Score = score;
+        }
+
+        public string PlayerId { get; }
+        public string Name { get; }
+        public int Team { get; }
+        public int Score { get; }
+    }
+
     /// <summary>One square of the board: what to play, and who holds it with which score.</summary>
     public sealed class Tile
     {
@@ -51,15 +68,16 @@ namespace BeatSaberBingo.Core.Rules
         /// <summary>That player's name when they scored, so results can name them after they leave.</summary>
         public string TopPlayerName { get; private set; }
 
-        private readonly Dictionary<string, int> _bestScores = new Dictionary<string, int>();
+        private readonly Dictionary<string, PlayerScore> _bestScores = new Dictionary<string, PlayerScore>();
 
-        /// <summary>Each player's best accepted score here, whether or not it took the tile (the tile pop-up shows your own).</summary>
-        public IReadOnlyDictionary<string, int> BestScores => _bestScores;
+        /// <summary>Each player's best accepted score here, whether or not it took the tile. Keyed by player id.</summary>
+        public IReadOnlyDictionary<string, PlayerScore> BestScores => _bestScores;
 
-        internal void RecordScore(string playerId, int score)
+        internal void RecordScore(string playerId, string name, int team, int score)
         {
             if (playerId == null) return;
-            if (!_bestScores.TryGetValue(playerId, out int best) || score > best) _bestScores[playerId] = score;
+            if (!_bestScores.TryGetValue(playerId, out var best) || score > best.Score)
+                _bestScores[playerId] = new PlayerScore(playerId, name, team, score);
         }
 
         internal void Set(int team, int score, string playerId, string playerName)
@@ -131,7 +149,7 @@ namespace BeatSaberBingo.Core.Rules
         {
             var tile = _tiles[tileIndex];
             var previous = tile.HoldingTeam;
-            tile.RecordScore(playerId, score);
+            tile.RecordScore(playerId, playerName, team, score);
 
             ClaimKind kind;
             if (previous == null) kind = ClaimKind.Claimed;

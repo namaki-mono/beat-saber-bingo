@@ -280,8 +280,9 @@ namespace BeatSaberBingo.Tests
                 Assert.Empty(link.Last<RoomMessage>().Events);   // nothing for the feed
                 var tile = link.Room.Board.Tiles[7];
                 Assert.Equal((0, 900, "a"), (tile.Team.Value, tile.TopScore, tile.TopPlayerId));
-                Assert.Equal(850, tile.Scores.Single(s => s.PlayerId == "b").Score);
             }
+            Assert.Equal(850, bLink.Room.Board.Tiles[7].Scores.Single(s => s.PlayerId == "b").Score);
+            Assert.DoesNotContain(aLink.Room.Board.Tiles[7].Scores, s => s.PlayerId == "b");   // fog of war, on by default
         }
 
         // ---- Dropped connections ----
