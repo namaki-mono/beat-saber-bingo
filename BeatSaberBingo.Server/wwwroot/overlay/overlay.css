@@ -1,0 +1,281 @@
+/* Transparent behind the windows, for OBS. Colors and font match the game's. */
+@font-face {
+  font-family: "Teko";
+  font-weight: 400 700;
+  src: url("fonts/teko-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Teko";
+  font-weight: 400 700;
+  src: url("fonts/teko-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root {
+  --panel: rgb(10 14 20 / 0.88);
+  --text: #fff;
+  --muted: #9fb3c8;
+  --accent: #ffd23f;
+  --empty: #38424f;
+  font: 500 24px/1.2 "Teko", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: transparent; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#stage { position: absolute; width: 1920px; height: 1080px; transform-origin: 0 0; }
+
+/* ---- Windows ---- */
+
+.window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: calc(26px * var(--zoom, 1));
+}
+#status { width: 420px; text-align: center; justify-content: center; }
+#board { padding: 1em; border-radius: 1.4em; font-size: 10px; }
+#mini { padding: 1em; background: none; font-size: 10px; }
+#teams, #totals { width: 400px; }
+#details, #events { width: 540px; }
+
+/* Until a window is given a height, it follows its contents up to a limit; then its list takes what there is */
+.scroll { overflow: hidden auto; scrollbar-width: none; list-style: none; padding: 0.15em 0; }
+.window:not(.sized) { max-height: 1040px; }
+#teams:not(.sized) .scroll { max-height: 470px; }
+#totals:not(.sized) .scroll { max-height: 330px; }
+#events:not(.sized) .scroll { max-height: 390px; }
+.window > .scroll { min-height: 0; }
+.sized { overflow: visible; }
+.sized > .scroll { flex: 1; }
+.controls .scroll { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+
+/* Sides and corners to resize by */
+.grip { position: absolute; touch-action: none; visibility: hidden; }
+.controls .grip { visibility: visible; }
+.grip.n, .grip.s { left: 8px; right: 8px; height: 10px; cursor: ns-resize; }
+.grip.e, .grip.w { top: 8px; bottom: 8px; width: 10px; cursor: ew-resize; }
+.grip.n { top: -4px; }
+.grip.s { bottom: -5px; }
+.grip.e { right: -5px; }
+.grip.w { left: -5px; }
+.grip.nw, .grip.ne, .grip.sw, .grip.se { width: 18px; height: 18px; }
+.grip.nw { top: -4px; left: -6px; cursor: nwse-resize; }
+.grip.ne { top: -4px; right: -6px; cursor: nesw-resize; }
+.grip.sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.grip.se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+.grip.se::after { content: ""; position: absolute; inset: 0 6px 6px 0; border: solid var(--muted); border-width: 0 3px 3px 0; border-bottom-right-radius: 10px; }
+
+/* The header sits above the window, so showing it moves nothing */
+.window header {
+  position: absolute;
+  inset: auto 0 100% 0;
+  height: 34px;
+  display: flex;
+  gap: 4px;
+  padding-bottom: 4px;
+  font-size: 20px;
+  line-height: 1;
+}
+.window header button { border: 0; border-radius: 8px; background: #26313f; }
+.handle { flex: 1; text-align: left; padding: 0 12px; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.window header .handle.dragging { cursor: grabbing; background: #3b4b60; }
+.window header button:not(.handle) { padding: 0 12px; }
+
+/* Only while someone is using the page: none of this belongs on a stream */
+.window header, #menu { visibility: hidden; opacity: 0; transition: opacity 0.15s; }
+.controls .window header, .controls #menu { visibility: visible; opacity: 1; }
+body:not(.controls) { cursor: none; }
+
+/* ---- Rows shared by the lists ---- */
+
+.row { display: flex; gap: 10px; align-items: baseline; padding: 3px 8px; border-radius: 6px; }
+.row > :first-child { flex: 1; min-width: 0; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85em; }
+.accent { color: var(--accent); }
+h2 { font-size: 1.25em; font-weight: 600; }
+
+/* ---- Clock ---- */
+
+#status { padding-block: 10px; line-height: 1.05; white-space: nowrap; }
+#headline { font-size: 1.25em; }
+#headline.win { font-size: 2.4em; font-weight: 600; }
+#clock { font-size: 2.1em; font-weight: 600; line-height: 1; }
+/* Digits of one width, so the time doesn't wobble */
+#clock span { display: inline-block; width: 0.48em; }
+#clock .colon { width: 0.25em; }
+#note { color: var(--muted); }
+#status p:empty { display: none; }
+
+/* ---- Board: all in em, so the window's font size scales it ---- */
+
+#grid { display: grid; gap: 0.8em; }
+#waiting { padding: 1em 2em; font-size: 3em; }
+#waiting:empty { display: none; }
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.6em 0.6em 0;
+  border: 0;
+  border-radius: 0.8em;
+  background: var(--team, var(--empty));
+  color: #10151c;
+}
+.tile img { width: 100%; aspect-ratio: 1; border-radius: 0.4em; background: #232b36; object-fit: cover; display: block; }
+.tile .band { display: flex; justify-content: space-between; align-items: center; font-weight: 600; line-height: 1; white-space: nowrap; }
+.tile .tag { margin-left: auto; }
+.tile:not(.held) .tag { color: var(--accent); }
+.tile.selected { outline: 0.4em solid #fff; }
+.tile.dim { opacity: 0.35; }
+
+/* A ring in the colors of the teams playing the tile, in equal parts */
+.glow {
+  position: absolute;
+  inset: -0.5em;
+  padding: 0.5em;
+  border-radius: 1.2em;
+  background: var(--players);
+  /* Prefixed for the Chromium 103 in OBS 30 */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 2px #000);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) { .glow { animation: glow 3s ease-in-out infinite; } }
+@keyframes glow { 50% { opacity: var(--low, 0.15); } }
+
+/* ---- Mini board: the in-game one's proportions, as parts of a square (--s) ---- */
+
+.squares {
+  --unclaimed: #737a85;
+  --s: calc(19em / (var(--size) + 0.18 * (var(--size) - 1)));
+  display: grid;
+  grid-template-columns: repeat(var(--size), var(--s));
+  grid-auto-rows: var(--s);
+  gap: calc(0.18 * var(--s));
+}
+.square { position: relative; padding: 0; border: 0; background: none; }
+.square .fill { position: absolute; inset: 0; background: var(--team); opacity: 0.85; }
+.square .glow { --low: 0.4; inset: calc(-0.09 * var(--s)); padding: calc(0.22 * var(--s)); border-radius: 0; }
+.square.played .fill { inset: 20%; }
+.square.selected { outline: calc(0.09 * var(--s)) solid #fff; }
+/* Both rings: the players' one moves inside the white one */
+.square.selected .glow { inset: 0; padding: calc(0.18 * var(--s)); }
+.square.selected.played .fill { inset: 25%; }
+.square.dim { opacity: 0.35; }
+
+#line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#line line { stroke-linecap: round; }
+#line .edge { stroke: #10151c; stroke-width: 2em; }
+#line .core { stroke: var(--team); stroke-width: 1.1em; }
+
+/* ---- Teams ---- */
+
+#teams button.row { width: 100%; border: 0; background: none; text-align: left; }
+#teams button.row:hover { background: #232d3a; }
+#teams button.row:focus-visible { outline-offset: -3px; }
+
+.team + .team { margin-top: 0.35em; }
+.now { max-width: 50%; }
+.team h2 { display: flex; justify-content: space-between; color: var(--team); }
+.away { opacity: 0.5; }
+
+/* ---- Player totals ---- */
+
+#totals table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#totals th { font-size: 0.8em; font-weight: 400; color: var(--muted); text-align: right; }
+#totals th:first-child, #totals td:first-child { text-align: left; width: 48%; }
+#totals td { padding: 1px 0; text-align: right; }
+
+/* ---- Tile details: in the units of the game's pop-up, which is 96 wide ---- */
+
+#details { --u: calc(5.625px * var(--zoom, 1)); padding: calc(3 * var(--u)); line-height: 1; }
+#details .body { display: flex; flex-direction: column; gap: var(--u); min-height: 0; flex: 1; }
+.map { display: flex; gap: calc(3 * var(--u)); height: calc(18 * var(--u)); flex: none; }
+.map img { width: calc(18 * var(--u)); height: 100%; background: #232b36; object-fit: cover; flex: none; }
+.map .lines { flex: 1; min-width: 0; }
+.map .lines > div { display: flex; align-items: center; justify-content: space-between; gap: var(--u); white-space: nowrap; }
+.map .lines > .title { height: calc(7.5 * var(--u)); }
+.title h2 { font-size: calc(5 * var(--u)); font-weight: 500; line-height: 1.4; }
+.title small { font-size: 75%; }
+.length { font-size: calc(3.6 * var(--u)); }
+.map .lines > .artist { height: calc(5 * var(--u)); font-size: calc(3.4 * var(--u)); color: #c8d6e5; line-height: 1.4; }
+.mapper { color: #7ee08e; }
+.bpm { font-size: calc(3.2 * var(--u)); color: var(--muted); }
+.map .lines > .level { display: block; height: calc(5.5 * var(--u)); font-size: calc(3.6 * var(--u)); line-height: calc(5.5 * var(--u)); }
+.stats { display: flex; justify-content: space-around; flex: none; height: calc(6 * var(--u)); font-size: calc(3.6 * var(--u)); }
+.stats div { display: flex; align-items: center; gap: var(--u); }
+.stats dt { position: relative; display: flex; }
+.stats dd { margin: 0; padding-top: 0.12em; }
+.stats svg { width: calc(4 * var(--u)); height: calc(4 * var(--u)); fill: none; stroke: var(--muted); stroke-width: 2; }
+symbol .solid { fill: var(--muted); stroke: none; }
+.scores { border-radius: calc(2 * var(--u)); background: rgb(0 0 0 / 0.4); max-height: calc(38.5 * var(--u)); flex: 0 1 auto; }
+.sized .scores { max-height: none; flex: 1; }
+.score { display: flex; justify-content: space-between; align-items: center; gap: calc(2 * var(--u)); height: calc(5.5 * var(--u)); padding: 0 calc(2 * var(--u)); font-size: calc(3.6 * var(--u)); line-height: 1.4; }
+.playing { flex: none; padding-left: calc(2 * var(--u)); font-size: calc(3.4 * var(--u)); line-height: 1.4; }
+.playing:empty { display: none; }
+
+/* ---- Events ---- */
+
+#events li { padding: 1px 0; overflow-wrap: anywhere; }
+#events [data-tile] { cursor: pointer; }
+#events [data-tile]:hover { text-decoration: underline; }
+#events [data-tile]:focus-visible { outline-offset: -1px; }
+
+/* ---- Menu and room form ---- */
+
+#menu, #join { z-index: 10000; }
+#menu {
+  position: absolute;
+  /* Beside the board, clear of its corners */
+  bottom: 12px;
+  left: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  width: 572px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #16202c;
+  font-size: 22px;
+}
+#toggles { display: flex; gap: 10px; }
+#toggles label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+#hint { flex-basis: 100%; text-align: center; color: var(--accent); }
+#menu button, #join button { padding: 6px 14px; border: 0; border-radius: 8px; background: #2f3e51; }
+
+#join {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 520px;
+  height: max-content;
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  border-radius: 16px;
+  background: #101720;
+}
+#join label { display: grid; gap: 4px; }
+#join input { padding: 8px 12px; border: 2px solid #3b4b60; border-radius: 8px; background: #1c2632; }
+#join p { font-size: 21px; color: var(--muted); }
+#join #problem { color: #ff8080; }
+#join #problem:empty { display: none; }
+#join button { background: #2c7be5; }

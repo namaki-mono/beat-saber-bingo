@@ -23,6 +23,13 @@ internal static class MapListMaker
         }
 
         var cache = JsonNode.Parse(File.ReadAllText(hashFile))?.AsObject();
+        // Song lengths are only in SongCore's other cache, by level id ("custom_level_HASH")
+        string durationFile = Path.Combine(gameDir, "UserData", "SongCore", "SongDurationCache.dat");
+        var durations = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        if (File.Exists(durationFile))
+            foreach (var (_, entry) in JsonNode.Parse(File.ReadAllText(durationFile)).AsObject())
+                if (entry?["id"]?.GetValue<string>() is { } id && entry["duration"] is { } seconds) durations[id] = seconds.GetValue<double>();
+
         var maps = new List<object>();
         int skipped = 0;
         foreach (var (relativePath, entry) in cache)
@@ -35,7 +42,10 @@ internal static class MapListMaker
 
             try
             {
-                var (name, bpm, files, allLabels, jumpSpeeds) = ReadStandardDifficulties(JsonNode.Parse(File.ReadAllText(info)));
+                var infoJson = JsonNode.Parse(File.ReadAllText(info));
+                var (name, bpm, files, allLabels, jumpSpeeds) = ReadStandardDifficulties(infoJson);
+                var (subName, author, mapper) = ReadCredits(infoJson);
+                int? duration = durations.TryGetValue("custom_level_" + hash, out double length) ? (int)Math.Round(length) : null;
                 var maxScores = new Dictionary<string, int>();
                 var stats = new Dictionary<string, object>();
                 foreach (var (difficulty, file) in files)
@@ -52,7 +62,7 @@ internal static class MapListMaker
                 }
                 if (maxScores.Count == 0) { skipped++; continue; }
                 var labels = allLabels.Where(l => maxScores.ContainsKey(l.Key)).ToDictionary(l => l.Key, l => l.Value);
-                maps.Add(new { hash = hash.ToLowerInvariant(), name, characteristic = "Standard", difficulties = maxScores.Keys.ToList(), maxScores, labels, stats });
+                maps.Add(new { hash = hash.ToLowerInvariant(), name, subName, author, mapper, bpm, duration, characteristic = "Standard", difficulties = maxScores.Keys.ToList(), maxScores, labels, stats });
             }
             catch (Exception e) when (e is JsonException || e is InvalidOperationException || e is IOException)
             {
@@ -89,6 +99,18 @@ internal static class MapListMaker
     /// <summary>115 a note, with the multiplier at x1 for the first note, x2 for the next 4, x4 for the next 8, then x8.</summary>
     private static int MaxScore(int notes) =>
         115 * (Math.Min(notes, 1) + 2 * Math.Clamp(notes - 1, 0, 4) + 4 * Math.Clamp(notes - 5, 0, 8) + 8 * Math.Max(notes - 13, 0));
+
+    /// <summary>The song's second title, its artist and its mappers, for v2/v3 and v4 Info.dat.</summary>
+    private static (string subName, string author, string mapper) ReadCredits(JsonNode info)
+    {
+        if (info?["song"] is not JsonObject song)
+            return (Text(info?["_songSubName"]), Text(info?["_songAuthorName"]), Text(info?["_levelAuthorName"]));
+        var mappers = (info["difficultyBeatmaps"] as JsonArray ?? new JsonArray())
+            .SelectMany(d => d?["beatmapAuthors"]?["mappers"] as JsonArray ?? new JsonArray()).Select(Text).Where(m => m != null).Distinct();
+        return (Text(song["subTitle"]), Text(song["author"]), Text(string.Join(", ", mappers)));
+
+        static string Text(JsonNode node) => string.IsNullOrWhiteSpace(node?.GetValue<string>()) ? null : node.GetValue<string>().Trim();
+    }
 
     /// <summary>
     /// The song name, its tempo and its Standard difficulties without mod requirements, each with its file, note jump speed

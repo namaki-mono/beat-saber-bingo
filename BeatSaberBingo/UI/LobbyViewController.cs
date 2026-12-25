@@ -32,6 +32,8 @@ namespace BeatSaberBingo.UI
         [UIParams] private BSMLParserParams _params;
         [UIComponent("end-modal")] private HMUI.ModalView _endModal;
         [UIComponent("code-modal")] private HMUI.ModalView _codeModal;
+        [UIObject("caster-row")] private GameObject _casterRow;
+        [UIComponent("caster-link")] private Button _casterLink;
         [UIComponent("code")] private TextMeshProUGUI _code;
         [UIComponent("teams")] private RectTransform _teamsRow;
         [UIComponent("spectators-title")] private TextMeshProUGUI _spectatorsTitle;
@@ -87,7 +89,19 @@ namespace BeatSaberBingo.UI
             var room = _client.Room;
             if (room == null) return;
             _code.text = room.Code;
+            _casterRow.SetActive(_client.CasterLink != null);
+            _casterLink.SetButtonText("Copy Caster Link");
             _params.EmitEvent("show-code");
+        }
+
+        /// <summary>Only copied, never shown: anyone who sees the key can look through the fog of war.</summary>
+        [UIAction("copy-caster-link")]
+        private void CopyCasterLink()
+        {
+            string link = _client.CasterLink;
+            if (link == null) return;
+            GUIUtility.systemCopyBuffer = link;
+            _casterLink.SetButtonText("Copied");
         }
 
         [UIAction("end")]

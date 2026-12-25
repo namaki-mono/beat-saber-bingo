@@ -26,6 +26,8 @@ namespace BeatSaberBingo.Core.Protocol
         public const string NoMapPool = "noMapPool";
         public const string BeatSaverUnavailable = "beatSaverUnavailable";
         public const string Preparing = "preparing";
+        /// <summary>The room exists, but the caster key isn't its own.</summary>
+        public const string WrongKey = "wrongKey";
         public const string Internal = "internal";
 
         public static string From(RoomError error) => Camel(error.ToString());
@@ -58,6 +60,7 @@ namespace BeatSaberBingo.Core.Protocol
             ["returnToLobby"] = typeof(ReturnToLobbyMessage),
             ["submitScore"] = typeof(SubmitScoreMessage),
             ["setPlaying"] = typeof(SetPlayingMessage),
+            ["watchRoom"] = typeof(WatchRoomMessage),
             ["welcome"] = typeof(WelcomeMessage),
             ["room"] = typeof(RoomMessage),
             ["roomList"] = typeof(RoomListMessage),

@@ -91,6 +91,17 @@ namespace BeatSaberBingo.Core.Protocol
         public int? Tile;
     }
 
+    /// <summary>
+    /// The caster overlay's only message, on its own connection: watch a room without a seat in it. Answered with a
+    /// <see cref="RoomMessage"/>, and another after every change.
+    /// </summary>
+    public sealed class WatchRoomMessage
+    {
+        public string Code;
+        /// <summary>Optional: the room's caster key, which shows what the fog of war hides.</summary>
+        public string Key;
+    }
+
     // ---- Server → client ----
 
     public sealed class WelcomeMessage
@@ -110,6 +121,8 @@ namespace BeatSaberBingo.Core.Protocol
     {
         public RoomSnapshot Room;
         public List<EventDto> Events = new List<EventDto>();
+        /// <summary>Only in the host's copy: the key for a caster link. Missing for everyone else, and from an older server.</summary>
+        public string CasterKey;
     }
 
     /// <summary>The public rooms right now. Only what a stranger needs to pick one: no player ids, nothing private.</summary>

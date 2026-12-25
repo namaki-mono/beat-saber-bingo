@@ -45,7 +45,23 @@ var app = builder.Build();
 
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
 app.MapGet("/", () => "Beat Saber Bingo server");
-app.Map("/ws", WebSocketEndpoint.Handle);
+app.Map("/ws", WebSocketEndpoint.HandleGame);
+app.Map("/watch", WebSocketEndpoint.HandleOverlay);
+
+// The caster overlay page (wwwroot/overlay)
+app.UseDefaultFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = file =>
+    {
+        var headers = file.Context.Response.Headers;
+        headers.CacheControl = "no-cache";   // the page and the server change together
+        headers.ContentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src https://cfcdn.beatsaver.com; font-src 'self'; " +
+            "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+        headers.XContentTypeOptions = "nosniff";
+        headers["Referrer-Policy"] = "no-referrer";
+    }
+});
 
 app.Run();
 

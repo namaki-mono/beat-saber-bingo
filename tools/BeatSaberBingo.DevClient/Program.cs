@@ -54,6 +54,7 @@ async Task Send(object payload)
 }
 
 RoomSnapshot room = null;
+string casterLink = null;
 var receiving = Task.Run(async () =>
 {
     var buffer = new byte[64 * 1024];
@@ -87,6 +88,9 @@ var receiving = Task.Run(async () =>
                 room = r.Room;
                 foreach (var e in r.Events) Console.WriteLine($"<< {Describe(e)}");
                 Console.WriteLine($"   {Summary(room)}");
+                string link = CasterLink.For(url, room.Code, r.CasterKey);
+                if (link != null && link != casterLink) Console.WriteLine($"   caster link: {link}");
+                casterLink = link;
                 break;
             case LeftRoomMessage l: room = null; Console.WriteLine($"<< left room ({l.Reason})"); break;
             case ScoreResultMessage s: Console.WriteLine($"<< score on tile {s.Tile}: {s.Claim}"); break;

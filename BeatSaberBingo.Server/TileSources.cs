@@ -230,6 +230,13 @@ namespace BeatSaberBingo.Server
         public string Hash { get; set; }
         /// <summary>For people reading the file; the game shows its own name for the map.</summary>
         public string Name { get; set; }
+        /// <summary>The rest of what BeatSaver would say about the song. Missing in lists made before 2026-12-25.</summary>
+        public string SubName { get; set; }
+        public string Author { get; set; }
+        public string Mapper { get; set; }
+        public double? Bpm { get; set; }
+        /// <summary>Song length in seconds.</summary>
+        public int? Duration { get; set; }
         public string Characteristic { get; set; } = "Standard";
         public List<MapDifficulty> Difficulties { get; set; } = new List<MapDifficulty>();
         /// <summary>Each difficulty's maximum score, for showing percents. Without one, the raw score shows.</summary>
@@ -305,7 +312,7 @@ namespace BeatSaberBingo.Server
             var stats = map.Stats != null && map.Stats.TryGetValue(difficulty, out var s) && s != null
                 ? new MapStats(s.Nps, s.Notes, s.Walls, s.Bombs, s.Njs) : null;
             return new TileSpec(map.Hash, map.Characteristic, difficulty, null, max,
-                new MapInfo(null, map.Name, null, null, null, difficultyLabel: label, stats: stats));
+                new MapInfo(null, map.Name, map.SubName, map.Author, map.Mapper, map.Duration, map.Bpm, difficultyLabel: label, stats: stats));
         }
     }
 

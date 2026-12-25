@@ -72,6 +72,42 @@ namespace BeatSaberBingo.Tests
             await Assert.ThrowsAnyAsync<Exception>(() => client.ConnectAsync(Ws, CancellationToken.None));
         }
 
+        private Task<WebSocket> OpenOverlay(string origin)
+        {
+            var client = _factory.Server.CreateWebSocketClient();
+            client.ConfigureRequest = request => { if (origin != null) request.Headers["Origin"] = origin; };
+            return client.ConnectAsync(new Uri("ws://localhost/watch"), CancellationToken.None);
+        }
+
+        [Fact]
+        public async Task The_overlay_connects_from_this_servers_own_page()
+        {
+            var socket = await OpenOverlay("http://localhost");
+            await SendAsync(socket, new WatchRoomMessage { Code = "2222" });
+            Assert.Equal(ErrorCodes.RoomNotFound, Assert.IsType<ErrorMessage>(await ReceiveAsync(socket)).Code);
+            Assert.Null(await ReceiveAsync(socket));
+        }
+
+        [Theory]
+        [InlineData("https://evil.example")]
+        [InlineData("http://localhost:8000")]
+        [InlineData("null")]
+        [InlineData(null)]
+        public async Task Other_pages_cannot_watch(string origin) =>
+            await Assert.ThrowsAnyAsync<Exception>(() => OpenOverlay(origin));
+
+        [Fact]
+        public async Task The_overlay_page_is_served_and_speaks_this_protocol_version()
+        {
+            var http = _factory.CreateClient();
+            var page = await http.GetAsync("/overlay/");
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+            Assert.Equal("text/html", page.Content.Headers.ContentType.MediaType);
+            Assert.Contains("script-src 'self'", string.Join(";", page.Headers.GetValues("Content-Security-Policy")));
+            Assert.Contains($"PROTOCOL_VERSION = {ProtocolCodec.Version};", await http.GetStringAsync("/overlay/overlay.js"));
+            Assert.Equal("Beat Saber Bingo server", await http.GetStringAsync("/"));
+        }
+
         [Fact]
         public async Task Plain_http_on_the_socket_path_is_a_bad_request()
         {

@@ -8,13 +8,29 @@ using Microsoft.Extensions.Options;
 namespace BeatSaberBingo.Server
 {
     /// <summary>
-    /// Accepts game clients on /ws and turns frames into <see cref="BingoServer"/> calls. Enforces the
-    /// transport limits: no browsers, connection caps, frame size, message rate, a hello deadline.
+    /// Accepts game clients on /ws and caster overlays on /watch, and turns frames into <see cref="BingoServer"/> calls. Enforces the
+    /// transport limits: no foreign web pages, connection caps, frame size, message rate, a hello deadline.
     /// </summary>
     public static class WebSocketEndpoint
     {
-        public static async Task Handle(HttpContext context, BingoServer server, AddressLimits limits,
-            IOptions<BingoServerOptions> options, IClock clock)
+        /// <summary>The game. It never sends an Origin header and browsers always do, so refusing the header stops any web page
+        /// from using a visitor's browser to play.</summary>
+        public static Task HandleGame(HttpContext context, BingoServer server, AddressLimits limits,
+            IOptions<BingoServerOptions> options, IClock clock) =>
+            Handle(context, server, limits, options, clock, overlay: false, allowed: !context.Request.Headers.ContainsKey("Origin"));
+
+        /// <summary>The overlay page, which this server serves itself: only pages from this same host may connect.</summary>
+        public static Task HandleOverlay(HttpContext context, BingoServer server, AddressLimits limits,
+            IOptions<BingoServerOptions> options, IClock clock) =>
+            Handle(context, server, limits, options, clock, overlay: true, allowed: IsSameHost(context.Request));
+
+        /// <summary>Compares hosts, not schemes: behind a proxy that does the TLS, this server only ever sees http.</summary>
+        private static bool IsSameHost(HttpRequest request) =>
+            Uri.TryCreate(request.Headers.Origin.ToString(), UriKind.Absolute, out var origin) &&
+            string.Equals(origin.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase);
+
+        private static async Task Handle(HttpContext context, BingoServer server, AddressLimits limits,
+            IOptions<BingoServerOptions> options, IClock clock, bool overlay, bool allowed)
         {
             var o = options.Value;
             if (!context.WebSockets.IsWebSocketRequest)
@@ -22,9 +38,7 @@ namespace BeatSaberBingo.Server
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 return;
             }
-            // The game never sends an Origin header; browsers always do. Refusing them stops any web page from
-            // using a visitor's browser to connect to the server.
-            if (context.Request.Headers.ContainsKey("Origin"))
+            if (!allowed)
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
@@ -41,7 +55,7 @@ namespace BeatSaberBingo.Server
             {
                 using var socket = await context.WebSockets.AcceptWebSocketAsync();
                 var link = new WebSocketLink(socket, address, o.OutboxSize);
-                var session = server.Connect(link);
+                var session = server.Connect(link, overlay);
                 var sending = link.RunSendLoopAsync();
                 try
                 {
@@ -77,7 +91,7 @@ namespace BeatSaberBingo.Server
             var buffer = new byte[4096];
             using var message = new MemoryStream();
 
-            // No hello in time: hang up
+            // No hello (or room to watch) in time: hang up
             using var helloDeadline = new CancellationTokenSource(o.HelloTimeout);
             using var _ = helloDeadline.Token.Register(() => { if (!session.Welcomed) link.Abort(); });
 

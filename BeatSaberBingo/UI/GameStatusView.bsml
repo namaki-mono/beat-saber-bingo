@@ -78,13 +78,17 @@
     </vertical>
   </modal>
 
-  <modal id='code-modal' show-event='show-code' hide-event='hide-code' click-off-closes='true' move-to-center='true' size-delta-x='50' size-delta-y='38'>
+  <modal id='code-modal' show-event='show-code' hide-event='hide-code' click-off-closes='true' move-to-center='true' size-delta-x='50' size-delta-y='48'>
     <vertical pref-width='46' child-expand-height='false' child-align='MiddleCenter' pad='3' spacing='1'>
       <horizontal pref-width='42' pref-height='7'>
         <text text='Room Code' font-size='5' align='Center' word-wrapping='false' overflow-mode='Overflow' />
       </horizontal>
       <horizontal pref-width='42' pref-height='15'>
         <text id='code' text='' font-size='10' align='Center' word-wrapping='false' overflow-mode='Overflow' />
+      </horizontal>
+      <horizontal id='caster-row' active='false' pref-width='42' pref-height='9' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
+        <button id='caster-link' text='Copy Caster Link' on-click='copy-caster-link' pref-width='38' pref-height='8'
+                hover-hint='An overlay page for OBS. It shows every team&apos;s scores, even with Fog of War, so only give it to casters.' />
       </horizontal>
       <horizontal pref-width='42' pref-height='9' horizontal-fit='PreferredSize' child-expand-width='false' child-align='MiddleCenter'>
         <button text='Close' click-event='hide-code' pref-width='24' pref-height='8' />

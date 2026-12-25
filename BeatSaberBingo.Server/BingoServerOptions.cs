@@ -10,6 +10,9 @@ namespace BeatSaberBingo.Server
         public int MaxConnectionsPerAddress { get; set; } = 8;
         public int MaxRooms { get; set; } = 200;
 
+        /// <summary>Overlay pages that may watch one room at once.</summary>
+        public int MaxWatchersPerRoom { get; set; } = 20;
+
         /// <summary>The largest frame a client may send. Real messages are well under 1 KB.</summary>
         public int MaxMessageBytes { get; set; } = 16 * 1024;
         /// <summary>Messages a client may send per second on average, and in a burst, before it is disconnected.</summary>

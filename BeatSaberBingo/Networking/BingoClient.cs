@@ -67,6 +67,10 @@ namespace BeatSaberBingo.Networking
         /// <summary>The room as the server last described it; null when not in one.</summary>
         public RoomSnapshot Room { get; private set; }
 
+        /// <summary>The link to this room's overlay page for casters; null unless this player is the host.</summary>
+        public string CasterLink => IsHost ? Core.Protocol.CasterLink.For(ServerUrl, Room.Code, _casterKey) : null;
+        private string _casterKey;
+
         public bool IsHost => Room != null && Room.HostId == PlayerId;
         public PlayerDto Me => Room?.Players.Find(p => p.Id == PlayerId);
 
@@ -144,6 +148,8 @@ namespace BeatSaberBingo.Networking
             try { if (await EnsureOnlineAsync() && !_resumedSeat && Room == null) Send(new JoinRoomMessage { Code = code }); }
             catch (Exception e) { Plugin.Log.Error(e); }
         }
+
+        private string ServerUrl => _config.DeveloperMode ? _config.DevServerUrl : PublicServerUrl;
 
         /// <summary>The room the player may still have a seat in (see <see cref="Rejoin"/>), or null.</summary>
         public string LastRoomCode => string.IsNullOrEmpty(_config.LastRoomCode) ? null : _config.LastRoomCode;
@@ -296,7 +302,7 @@ namespace BeatSaberBingo.Networking
         public bool TryGetServer(out Uri uri, out string problem)
         {
             uri = null;
-            string url = _config.DeveloperMode ? _config.DevServerUrl : PublicServerUrl;
+            string url = ServerUrl;
             if (string.IsNullOrWhiteSpace(url))
             {
                 problem = "DevServerUrl is empty. Set it in the config.";
@@ -511,6 +517,7 @@ namespace BeatSaberBingo.Networking
 
                 case RoomMessage room:
                     Room = room.Room;
+                    _casterKey = room.CasterKey;
                     _settings.Answered();
                     _resumedSeat = false;   // the restored seat's snapshot has arrived; commands work again
                     _config.LastRoomCode = room.Room?.Code ?? "";

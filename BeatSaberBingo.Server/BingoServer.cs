@@ -24,9 +24,15 @@ namespace BeatSaberBingo.Server
     /// <summary>A connection's identity and where it sits. Created by <see cref="BingoServer.Connect"/>.</summary>
     public sealed class ClientSession
     {
-        internal ClientSession(IClientLink link) { Link = link; }
+        internal ClientSession(IClientLink link, bool overlay)
+        {
+            Link = link;
+            Overlay = overlay;
+        }
 
         public IClientLink Link { get; }
+        /// <summary>A caster's overlay page: it may only watch a room, and never has a player id or a seat.</summary>
+        public bool Overlay { get; }
         public bool Welcomed { get; internal set; }
         public string PlayerId { get; internal set; }
         public string Name { get; internal set; }
@@ -44,13 +50,38 @@ namespace BeatSaberBingo.Server
         public DateTime? DisconnectedAt;
     }
 
+    /// <summary>An overlay page showing a room. It is not in the room: players don't see it, and it doesn't keep the room open.</summary>
+    internal sealed class Watcher
+    {
+        public ClientSession Session;
+        public bool HasKey;
+    }
+
     internal sealed class RoomHost
     {
-        public RoomHost(Room room, DateTime now) { Room = room; CreatedAt = now; }
+        public RoomHost(Room room, DateTime now, string casterKey)
+        {
+            Room = room;
+            CreatedAt = now;
+            CasterKey = casterKey;
+        }
 
         public Room Room { get; }
         public DateTime CreatedAt { get; }
         public Dictionary<string, Seat> Seats { get; } = new Dictionary<string, Seat>();
+        public List<Watcher> Watchers { get; } = new List<Watcher>();
+        /// <summary>Shows a watcher everything, also under fog of war. Only the host is told it.</summary>
+        public string CasterKey { get; }
+        private readonly Dictionary<string, string> _publicIds = new Dictionary<string, string>();
+
+        /// <summary>A stand-in for a player id, the same for as long as the room is open: watchers never learn platform ids.</summary>
+        public string PublicId(string playerId)
+        {
+            if (playerId == null) return null;
+            if (!_publicIds.TryGetValue(playerId, out string id)) _publicIds[playerId] = id = $"p{_publicIds.Count + 1}";
+            return id;
+        }
+
         /// <summary>Since when nobody in the room has been connected; null while someone is.</summary>
         public DateTime? IdleSince { get; set; }
         /// <summary>True while maps are being picked for a start; settings, the pool and another start wait.</summary>
@@ -101,13 +132,21 @@ namespace BeatSaberBingo.Server
 
         public int RoomCount { get { lock (_gate) return _rooms.Count; } }
 
-        public ClientSession Connect(IClientLink link) => new ClientSession(link);
+        /// <summary>A new connection: a game, or an <paramref name="overlay"/> page.</summary>
+        public ClientSession Connect(IClientLink link, bool overlay = false) => new ClientSession(link, overlay);
 
         /// <summary>One decoded message from a client.</summary>
         public void Receive(ClientSession session, object payload)
         {
             lock (_gate)
             {
+                if (session.Overlay)
+                {
+                    if (!session.Welcomed && payload is WatchRoomMessage watch) OnWatchRoom(session, watch);
+                    else Refuse(session, ErrorCodes.BadMessage, "An overlay can only watch one room.");
+                    return;
+                }
+
                 if (!session.Welcomed)
                 {
                     if (payload is HelloMessage hello) OnHello(session, hello);
@@ -148,6 +187,11 @@ namespace BeatSaberBingo.Server
 
                 var host = session.Room;
                 session.Room = null;
+                if (session.Overlay)
+                {
+                    host?.Watchers.RemoveAll(w => w.Session == session);
+                    return;
+                }
                 if (host == null || !host.Seats.TryGetValue(session.PlayerId, out var seat) || seat.Session != session) return;
 
                 seat.Session = null;
@@ -258,6 +302,49 @@ namespace BeatSaberBingo.Server
             }
         }
 
+        internal const int CasterKeyLength = 8;
+
+        /// <summary>
+        /// An overlay page asks to watch a room by its code. A refused page is hung up on. Wrong keys count as wrong
+        /// codes do, so neither can be guessed.
+        /// </summary>
+        private void OnWatchRoom(ClientSession session, WatchRoomMessage message)
+        {
+            var now = _clock.UtcNow;
+            if (!_limits.CanTryJoin(session.Link.Address, now))
+            {
+                Refuse(session, ErrorCodes.RateLimited, "Too many wrong codes; try again in a minute.");
+                return;
+            }
+
+            string code = RoomCodes.Normalize(message.Code);
+            if (code == null || !_rooms.TryGetValue(code, out var host))
+            {
+                _limits.RecordFailedJoin(session.Link.Address, now);
+                Refuse(session, ErrorCodes.RoomNotFound, "No room with that code.");
+                return;
+            }
+
+            bool hasKey = !string.IsNullOrWhiteSpace(message.Key);
+            if (hasKey && RoomCodes.Normalize(message.Key, CasterKeyLength) != host.CasterKey)
+            {
+                _limits.RecordFailedJoin(session.Link.Address, now);
+                Refuse(session, ErrorCodes.WrongKey, "That caster key isn't for this room.");
+                return;
+            }
+            if (host.Watchers.Count >= _options.MaxWatchersPerRoom)
+            {
+                Refuse(session, ErrorCodes.ServerFull, "Too many overlays are watching this room.");
+                return;
+            }
+
+            session.Welcomed = true;
+            session.Room = host;
+            var watcher = new Watcher { Session = session, HasKey = hasKey };
+            host.Watchers.Add(watcher);
+            session.Link.Send(ProtocolCodec.Encode(WatcherMessage(host, WatcherView(host, watcher), null, null)));
+        }
+
         private void OnCreateRoom(ClientSession session)
         {
             if (!CheckNotSeated(session)) return;
@@ -277,7 +364,7 @@ namespace BeatSaberBingo.Server
             do code = RoomCodes.Generate(bytes => RandomNumberGenerator.Fill(bytes));
             while (_rooms.ContainsKey(code));
 
-            var host = new RoomHost(new Room(code, _clock), now);
+            var host = new RoomHost(new Room(code, _clock), now, RoomCodes.Generate(bytes => RandomNumberGenerator.Fill(bytes), CasterKeyLength));
             var joined = host.Room.Join(session.PlayerId, session.Name);
             _rooms[code] = host;
             Seat(host, session);
@@ -555,35 +642,78 @@ namespace BeatSaberBingo.Server
                 if (seat.Session != null) Send(seat.Session, new LeftRoomMessage { Reason = LeftReason.Closed });
                 RemoveSeat(host, seat);
             }
+            foreach (var watcher in host.Watchers)
+            {
+                watcher.Session.Room = null;
+                Send(watcher.Session, new LeftRoomMessage { Reason = LeftReason.Closed });
+                watcher.Session.Link.Close();
+            }
+            host.Watchers.Clear();
             _rooms.Remove(host.Room.Code);
             _log.LogInformation("Room {Code} closed: {Why} ({Rooms} open)", host.Room.Code, why, _rooms.Count);
         }
 
         /// <summary>
-        /// The room's snapshot and what happened, to everyone connected in it. Everyone gets the same frame, except in a
+        /// The room's snapshot and what happened, to everyone connected in it and to its watchers. Everyone gets the same frame, except in a
         /// running game with fog of war: then each team gets its own, so what a team may not know never leaves the server.
+        /// The host's own frame also carries the caster key.
         /// </summary>
         private void Broadcast(RoomHost host, IReadOnlyList<RoomEvent> events, EventDto extra = null)
         {
             var room = host.Room;
-            string Frame(RoomViewer viewer)
-            {
-                var message = new RoomMessage
-                {
-                    Room = RoomSnapshot.From(room, id => host.Seats.TryGetValue(id, out var s) && s.Session != null, host.Preparing, viewer)
-                };
-                if (events != null) message.Events.AddRange(events.Select(EventDto.From));
-                if (extra != null) message.Events.Add(extra);
-                return ProtocolCodec.Encode(message);
-            }
-
             var frames = new Dictionary<RoomViewer, string>();
             foreach (var seat in host.Seats.Values.Where(s => s.Session != null))
             {
                 var viewer = room.Fogged ? RoomViewer.Player(room.FindPlayer(seat.PlayerId)?.Team) : RoomViewer.Everything;
-                if (!frames.TryGetValue(viewer, out string frame)) frames[viewer] = frame = Frame(viewer);
+                if (seat.PlayerId == room.HostId)
+                {
+                    var message = Message(host, viewer, events, extra);
+                    message.CasterKey = host.CasterKey;
+                    Send(seat.Session, message);
+                    continue;
+                }
+                if (!frames.TryGetValue(viewer, out string frame)) frames[viewer] = frame = ProtocolCodec.Encode(Message(host, viewer, events, extra));
                 seat.Session.Link.Send(frame);
             }
+
+            frames.Clear();
+            foreach (var watcher in host.Watchers)
+            {
+                var viewer = WatcherView(host, watcher);
+                if (!frames.TryGetValue(viewer, out string frame)) frames[viewer] = frame = ProtocolCodec.Encode(WatcherMessage(host, viewer, events, extra));
+                watcher.Session.Link.Send(frame);
+            }
+        }
+
+        private static RoomMessage Message(RoomHost host, RoomViewer viewer, IReadOnlyList<RoomEvent> events, EventDto extra)
+        {
+            var message = new RoomMessage
+            {
+                Room = RoomSnapshot.From(host.Room, id => host.Seats.TryGetValue(id, out var s) && s.Session != null, host.Preparing, viewer)
+            };
+            if (events != null) message.Events.AddRange(events.Select(EventDto.From));
+            if (extra != null) message.Events.Add(extra);
+            return message;
+        }
+
+        private static RoomViewer WatcherView(RoomHost host, Watcher watcher) =>
+            watcher.HasKey || !host.Room.Fogged ? RoomViewer.Everything : RoomViewer.Outsider;
+
+        /// <summary>A watcher's copy: the same room, with stand-ins for the player ids.</summary>
+        private static RoomMessage WatcherMessage(RoomHost host, RoomViewer viewer, IReadOnlyList<RoomEvent> events, EventDto extra)
+        {
+            // The extra event is shared with the players' frames, so it is copied before its id changes
+            var message = Message(host, viewer, events, extra == null ? null : new EventDto { Kind = extra.Kind, PlayerId = extra.PlayerId });
+            var room = message.Room;
+            room.HostId = host.PublicId(room.HostId);
+            foreach (var player in room.Players) player.Id = host.PublicId(player.Id);
+            foreach (var tile in room.Board?.Tiles ?? new List<TileDto>())
+            {
+                tile.TopPlayerId = host.PublicId(tile.TopPlayerId);
+                foreach (var score in tile.Scores ?? new List<PlayerScoreDto>()) score.PlayerId = host.PublicId(score.PlayerId);
+            }
+            foreach (var e in message.Events) e.PlayerId = host.PublicId(e.PlayerId);
+            return message;
         }
 
         // ---- Replies ----

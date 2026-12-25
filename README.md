@@ -15,6 +15,8 @@ Everyone plays on their own time: there is no shared song start, so a room can p
   - A local playlist, if BeatSaberPlaylistsLib is installed.
 - **Modifiers:** tiles can roll up to 3 game modifiers that don't conflict, plus Pro Mode. The tile forces them when you play it.
 - **Hot Join:** players can join a running game, join only as spectators, or not join at all.
+- **Scores:** a tile's details list every player's best score on it. With Fog of War on, players see only their own team's until the game ends.
+- **Caster overlay:** a transparent web page for OBS that shows a room live (see [Casting a game](#casting-a-game)).
 - **In-song info:** the tile's holder and the score to beat, with a mini-grid of the board.
 - **Status window:** a small window in the menus shows your room while Bingo is closed. Press it to come back, or drag it somewhere else.
 - **Fair scores:** scores are compared before modifiers and capped at the map's maximum, so percents match the game's own accuracy.
@@ -43,11 +45,24 @@ The mod connects to the public server by default (`wss://beat-saber-bingo.fly.de
 
 Settings are saved in `UserData/Beat Saber Bingo.json`. Edit that file only while the game is closed.
 
+## Casting a game
+
+The overlay shows a room in a browser, without the game: the board, tile details with everyone's scores, teams, players, events and the clock.
+
+1. The host opens **Show Room Code** in the game, presses **Copy Caster Link** and sends the link to the caster.
+2. In OBS, add a **Browser** source with that link, 1920 wide and 1080 high. The background is transparent.
+3. Right-click the source and choose **Interact**. Click a tile to see its details, a player in Teams to see the map they are playing, or a song title in Events. Drag a window by its header, and resize it by its sides and corners (the boards keep their shape). **A-** and **A+** change a window's text size, and the menu at the bottom left shows or hides windows. **Mini Board**, off at first, is the small colored board from the game. The headers and the menu disappear when the mouse stops.
+
+OBS remembers the layout. The link works for one room, so a new room needs a new one.
+
+Without a link, open `https://beat-saber-bingo.fly.dev/overlay/` and type the room code. With Fog of War on, that shows only what every team can see. **The caster link shows everything, so don't give it to players.**
+
 ## Privacy and safety
 
 - All play goes through a dedicated server. Players never connect to each other, so a player's IP address is never shared with another player.
 - Rooms live only in the server's memory and are gone when they close.
 - The server validates and rate-limits every message.
+- The caster overlay can only watch. It never receives players' platform ids.
 - The server sends map hashes, never download addresses. The mod builds every BeatSaver download and cover address itself.
 
 ## Repository layout
@@ -56,7 +71,7 @@ Settings are saved in `UserData/Beat Saber Bingo.json`. Edit that file only whil
 |---|---|
 | `BeatSaberBingo.Core/` | Game rules and the protocol (`netstandard2.0`, Unity-free). Board, claims, lines, rooms, map filters, modifiers. Runs on the server, and its files are compiled into the mod too. |
 | `BeatSaberBingo/` | The mod (`net48`, BSIPA, SiraUtil, BSML). UI, connection, launching levels and judging runs. |
-| `BeatSaberBingo.Server/` | The ASP.NET Core WebSocket server (`net10.0`). Rooms, limits, map picking from BeatSaver or a map list. |
+| `BeatSaberBingo.Server/` | The ASP.NET Core WebSocket server (`net10.0`). Rooms, limits, map picking from BeatSaver or a map list, and the caster overlay page (`wwwroot/overlay/`). |
 | `tools/BeatSaberBingo.DevClient/` | A console client that acts as a fake player, and builds offline map lists. |
 | `tools/BeatSaberBingo.RefCheck/` | Checks a built mod DLL against a game install for missing types and members. |
 | `tests/BeatSaberBingo.Tests/` | xUnit tests: rules, protocol, server logic, and the real endpoint hosted in memory. |
@@ -148,8 +163,9 @@ Limits and options live under `Bingo` in `appsettings.json` (`BingoServerOptions
 | `MaxRooms` | 200 | Rooms open at once |
 | `MaxMessageBytes` | 16 KiB | Largest message accepted |
 | `MessagesPerSecond` / `MessageBurst` | 10 / 20 | Per-connection rate limit |
-| `FailedJoinsPerMinute` | 10 | Wrong room codes per address |
+| `FailedJoinsPerMinute` | 10 | Wrong room codes or caster keys per address |
 | `RoomsCreatedPerAddressPerMinute` | 5 | Room creation per address |
+| `MaxWatchersPerRoom` | 20 | Caster overlays per room |
 | `SeatGrace` | 10 min | How long a dropped player's seat is kept |
 | `HostAwayLimit` | 1 min | When the host role moves to another player |
 | `RoomIdle` / `MaxRoomAge` | 10 min / 12 h | When rooms close |
@@ -213,7 +229,7 @@ start
 score 12 700000
 ```
 
-Commands don't wait for the server's answer, so put a `wait` after `create`.
+Commands don't wait for the server's answer, so put a `wait` after `create`. A bot that hosts prints its room's caster link.
 
 ## Tests
 
